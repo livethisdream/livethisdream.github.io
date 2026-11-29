@@ -1,6 +1,7 @@
 ## High
 - [ ] [Tool Belt](https://www.homedepot.com/p/MagnoGrip-20-Pocket-Builders-Tool-Rig-006-826/326476505)
-- [x] [Oh Snap Grip Stand](https://ohsnap.com/products/snap-grip-stand)
+- [ ] [Oh Snap Grip Stand](https://ohsnap.com/products/snap-grip-stand)
+- [ ] [Oh Snap Magsafe Wallet](https://ohsnap.com/products/snap-grip-wallet)
 - [x] [Quad Cortex (Grey)](https://www.sweetwater.com/store/detail/QuadCortex--neural-dsp-quad-cortex-quad-core-digital-effects-modeler-profiler-floorboard "Quad Cortex")
 - [ ] [Drill Organizer ](https://missiontoolco.com/products/battex-battery-extension-attachment-system)
 - [x] [Flipper Zero](https://shop.flipperzero.one/)
@@ -13,7 +14,7 @@
 - [ ] [Mini pocket knife](https://www.thesoutherntrapper.com/collections/knives/products/mini-knife-bogo)
 - [ ] [Kindle Colorsoft](https://a.co/d/0g44Ppr3)
 - [ ] [Husky Toolbox](https://www.homedepot.com/p/Husky-Standard-Duty-52-in-W-10-Drawer-Matte-Cadet-Gray-Mobile-Workbench-Cabinet-with-Solid-Wood-Top-H52MWC10MTEGRY/336628407)
-- [ ] 
+- [ ] Thick socks, like from AE or In N Out
 
 ---
 ## Medium
