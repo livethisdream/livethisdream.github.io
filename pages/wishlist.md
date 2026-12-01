@@ -14,7 +14,9 @@
 - [ ] [Mini pocket knife](https://www.thesoutherntrapper.com/collections/knives/products/mini-knife-bogo)
 - [ ] [Kindle Colorsoft](https://a.co/d/0g44Ppr3)
 - [ ] [Husky Toolbox](https://www.homedepot.com/p/Husky-Standard-Duty-52-in-W-10-Drawer-Matte-Cadet-Gray-Mobile-Workbench-Cabinet-with-Solid-Wood-Top-H52MWC10MTEGRY/336628407)
-- [ ] Thick socks, like from AE or In N Out
+- [ ]  [In N Out Socks](https://shop.in-n-out.com/products/drink-cup-socks)
+- [ ] [Open Circuits](https://opencircuitsbook.com/)
+- [Bombas Dress Socks]()
 
 ---
 ## Medium
