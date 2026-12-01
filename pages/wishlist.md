@@ -16,7 +16,8 @@
 - [ ] [Husky Toolbox](https://www.homedepot.com/p/Husky-Standard-Duty-52-in-W-10-Drawer-Matte-Cadet-Gray-Mobile-Workbench-Cabinet-with-Solid-Wood-Top-H52MWC10MTEGRY/336628407)
 - [ ]  [In N Out Socks](https://shop.in-n-out.com/products/drink-cup-socks)
 - [ ] [Open Circuits](https://opencircuitsbook.com/)
-- [Bombas Dress Socks]()
+- [Bombas Dress Socks](https://bombas.com/products/marvel-bombas-adult-calf-socks?variant=iron-man&size=l)
+
 
 ---
 ## Medium
