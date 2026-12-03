@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { API, LISTS, ownerName, readAdminKey, saveAdminKey } from '../lib/wishlist'
+import '../styles/wishlist.css'
+
+/*
+ * /wishlist/admin: the owner's master link. One bookmark that opens every
+ * web-managed list's editor, sets lists up, and issues (or replaces) the
+ * personal edit link for anyone who should edit their own list.
+ */
+
+type Row = { slug: string; setUp: boolean; title: string | null; count: number; updated: string | null; personalLink: boolean }
+type State = 'loading' | 'claim' | 'nokey' | 'badkey' | 'ready' | 'error'
+
+function readKey(): string | null {
+  const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('key')
+  if (fromHash) {
+    saveAdminKey(fromHash)
+    return fromHash
+  }
+  return readAdminKey()
+}
+
+const fmt = (iso: string | null) =>
+  iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : null
+
+export default function AdminPage() {
+  const [key, setKey] = useState<string | null>(() => readKey())
+  const [state, setState] = useState<State>('loading')
+  const [rows, setRows] = useState<Row[]>([])
+  const [justClaimed, setJustClaimed] = useState(false)
+  const [issued, setIssued] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    if (!API) return setState('error')
+    if (!key) {
+      const r = await fetch(`${API}/admin`).catch(() => null)
+      if (!r?.ok) return setState('error')
+      const { claimed } = (await r.json()) as { claimed: boolean }
+      return setState(claimed ? 'nokey' : 'claim')
+    }
+    const r = await fetch(`${API}/admin/lists`, { headers: { 'x-admin-key': key } }).catch(() => null)
+    if (!r) return setState('error')
+    if (r.status === 403) return setState('badkey')
+    if (!r.ok) return setState('error')
+    setRows(((await r.json()) as { lists: Row[] }).lists)
+    setState('ready')
+  }, [key])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function claim() {
+    if (!API) return
+    const r = await fetch(`${API}/admin/claim`, { method: 'POST' })
+    if (!r.ok) return alert(r.status === 409 ? 'The master link was already set up.' : 'Could not set it up.')
+    const { key: k } = (await r.json()) as { key: string }
+    window.history.replaceState(null, '', `#key=${k}`)
+    saveAdminKey(k)
+    setJustClaimed(true)
+    setKey(k)
+  }
+
+  async function act(slug: string, action: 'setup' | 'reset') {
+    if (!API || !key) return
+    if (action === 'reset') {
+      const row = rows.find((x) => x.slug === slug)
+      const warn = row?.personalLink
+        ? `Make a new personal edit link for ${ownerName(slug)}? Their old link will stop working.`
+        : `Make a personal edit link for ${ownerName(slug)} so they can edit their own list?`
+      if (!confirm(warn)) return
+    }
+    setBusy(slug)
+    try {
+      const r = await fetch(`${API}/admin/lists/${slug}/${action}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-admin-key': key },
+        body: JSON.stringify({ name: ownerName(slug) }),
+      })
+      if (!r.ok) return alert('Something went wrong. Please try again.')
+      if (action === 'reset') {
+        const { key: personal } = (await r.json()) as { key: string }
+        setIssued((m) => ({ ...m, [slug]: `${window.location.origin}/wishlist/${slug}/edit#key=${personal}` }))
+      }
+      await load()
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const masterUrl = key ? `${window.location.origin}/wishlist/admin#key=${key}` : ''
+
+  if (state === 'loading') return <article className="article wl"><p className="wl-loading">Loading…</p></article>
+  if (state !== 'ready')
+    return (
+      <article className="article wl wle">
+        <h1>Manage wishlists</h1>
+        {state === 'claim' ? (
+          <>
+            <p>Set up your master link: one private bookmark that can edit every wishlist and hand out personal edit links.</p>
+            <button type="button" className="wl-btn wle-big" onClick={claim}>
+              Create my master link
+            </button>
+          </>
+        ) : (
+          <p>
+            {state === 'error'
+              ? 'Could not reach the wishlist server. Please try again.'
+              : 'This page needs your master link. Open the link you bookmarked when you set it up.'}
+          </p>
+        )}
+      </article>
+    )
+
+  return (
+    <article className="article wl wle">
+      <header className="wle-head">
+        <div>
+          <Link className="wl-back" to="/wishlist">
+            ← All wishlists
+          </Link>
+          <h1>Manage wishlists</h1>
+        </div>
+      </header>
+
+      {justClaimed && (
+        <div className="wle-note">
+          <strong>Bookmark this page now.</strong> It's your master link: anyone with it can edit every list. This
+          browser will also remember it.
+          <div className="wle-note-actions">
+            <CopyButton text={masterUrl} label="Copy master link" />
+          </div>
+        </div>
+      )}
+
+      <ul className="wla-list">
+        {rows.map((r) => {
+          const name = ownerName(r.slug)
+          return (
+            <li key={r.slug} className="wla-row">
+              <div className="wla-main">
+                <span className="wla-name">{r.title ?? `${name}'s Wishlist`}</span>
+                <span className="wla-meta">
+                  {r.setUp ? (
+                    <>
+                      {r.count} {r.count === 1 ? 'idea' : 'ideas'}
+                      {fmt(r.updated) && <> · updated {fmt(r.updated)}</>}
+                      {' · '}
+                      {r.personalLink ? 'has a personal link' : 'you manage it'}
+                    </>
+                  ) : (
+                    'Not set up yet'
+                  )}
+                </span>
+              </div>
+              <div className="wla-actions">
+                {r.setUp ? (
+                  <>
+                    <Link className="wle-mini" to={`/wishlist/${r.slug}/edit`}>
+                      Edit
+                    </Link>
+                    <a className="wle-mini" href={`/wishlist/${r.slug}`} target="_blank" rel="noopener noreferrer">
+                      View
+                    </a>
+                  </>
+                ) : (
+                  <button type="button" className="wle-mini is-good" disabled={busy === r.slug} onClick={() => act(r.slug, 'setup')}>
+                    Set up
+                  </button>
+                )}
+                <button type="button" className="wle-mini" disabled={busy === r.slug} onClick={() => act(r.slug, 'reset')}>
+                  {r.personalLink ? 'New personal link' : 'Make personal link'}
+                </button>
+              </div>
+              {issued[r.slug] && (
+                <div className="wla-issued">
+                  <span>
+                    Send this to {name}. It only shows once; you can always make a new one.
+                  </span>
+                  <code>{issued[r.slug]}</code>
+                  <CopyButton text={issued[r.slug]} label="Copy link" />
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="wle-empty">
+        Lists come from <code>ALLOWED_LISTS</code> in <code>worker/wrangler.toml</code>; your own list ({LISTS.find((l) => l.source === 'static')?.name}'s)
+        updates from Obsidian.
+      </p>
+    </article>
+  )
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <button
+      type="button"
+      className="wl-toggle"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text)
+          setDone(true)
+          setTimeout(() => setDone(false), 1800)
+        } catch {
+          prompt('Copy this link:', text)
+        }
+      }}
+    >
+      {done ? 'Copied ✓' : label}
+    </button>
+  )
+}

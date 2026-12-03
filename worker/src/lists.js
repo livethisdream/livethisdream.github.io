@@ -16,28 +16,45 @@ const ID = /^[0-9a-f]{12}$/
 const MAX_ITEMS = 300
 const DEFAULT_SECTIONS = ['High', 'Medium', 'Low']
 // Names the site uses for other pages; never claimable as web lists.
-const RESERVED = new Set(['nr', 'new', 'edit', 'index'])
+const RESERVED = new Set(['nr', 'new', 'edit', 'index', 'admin'])
 
-const allowedSlugs = (env) =>
+export const allowedSlugs = (env) =>
   (env.ALLOWED_LISTS ?? '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter((s) => s && !RESERVED.has(s))
 
-function newKey() {
+export function newKey() {
   const bytes = crypto.getRandomValues(new Uint8Array(24))
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-async function keyOk(env, slug, key) {
-  if (!key) return false
-  const stored = await env.MARKS.get(`listkey:${slug}`)
-  if (!stored) return false
+// Constant-time compare of a key against a stored sha256.
+export async function hashMatches(stored, key) {
+  if (!stored || !key) return false
   const given = await sha256(key)
   let diff = given.length ^ stored.length
   for (let i = 0; i < Math.min(given.length, stored.length); i++) diff |= given.charCodeAt(i) ^ stored.charCodeAt(i)
   return diff === 0
 }
+
+// The owner's master key (see admin.js) opens every list.
+export const isAdmin = async (env, key) => hashMatches(await env.MARKS.get('adminkey'), key)
+
+// A list's own edit key, or the master key.
+async function keyOk(env, slug, key) {
+  if (!key) return false
+  return (await hashMatches(await env.MARKS.get(`listkey:${slug}`), key)) || (await isAdmin(env, key))
+}
+
+// Display name sent by the site (e.g. "Avi", "KMR"), cleaned; else capitalized slug.
+export function cleanName(raw, slug) {
+  const n = (typeof raw === 'string' ? raw.trim().slice(0, 40) : '').replace(/<[^>]*>/g, '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim()
+  return n || slug.charAt(0).toUpperCase() + slug.slice(1)
+}
+
+export const newListDoc = (name) =>
+  sanitize({ title: `${name}'s Wishlist`, sections: DEFAULT_SECTIONS.map((n) => ({ name: n, items: [] })) })
 
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 function httpUrl(v, max = 2000) {
@@ -131,13 +148,13 @@ export async function handleLists(req, env, cors, originOk, path) {
   if (action === '/claim' && req.method === 'POST') {
     if (!allowedSlugs(env).includes(slug)) return json({ error: 'not found' }, 404, cors)
     if (await rateLimited(env, 'claim', clientIp(req), 5)) return json({ error: 'slow down' }, 429, cors)
-    if (await env.MARKS.get(`listkey:${slug}`)) return json({ error: 'already set up' }, 409, cors)
+    // Already set up (by its owner, or by the master key from the manage page).
+    if ((await env.MARKS.get(`listkey:${slug}`)) || (await env.MARKS.get(`list:${slug}`)))
+      return json({ error: 'already set up' }, 409, cors)
     const k = newKey()
     await env.MARKS.put(`listkey:${slug}`, await sha256(k))
-    // Display name from the site (e.g. "Avi", "KMR"); default: capitalized slug.
     const sent = await req.json().catch(() => ({}))
-    const name = str(sent?.name, 40).replace(/<[^>]*>/g, '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim() || slug.charAt(0).toUpperCase() + slug.slice(1)
-    const doc = sanitize({ title: `${name}'s Wishlist`, sections: DEFAULT_SECTIONS.map((n) => ({ name: n, items: [] })) })
+    const doc = newListDoc(cleanName(sent?.name, slug))
     await env.MARKS.put(`list:${slug}`, JSON.stringify(doc))
     return json({ key: k, list: doc }, 201, noStore)
   }

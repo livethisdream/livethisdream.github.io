@@ -24,3 +24,20 @@ export function priorityTone(name: string): 'high' | 'medium' | 'low' | 'other' 
   if (/^low/.test(n)) return 'low'
   return 'other'
 }
+
+// The owner's master link (/wishlist/admin#key=...), remembered per browser.
+const ADMIN_STORE = 'wishlist-admin-key'
+export function readAdminKey(): string | null {
+  try {
+    return localStorage.getItem(ADMIN_STORE)
+  } catch {
+    return null
+  }
+}
+export function saveAdminKey(key: string) {
+  try {
+    localStorage.setItem(ADMIN_STORE, key)
+  } catch {
+    /* the bookmarked link still works */
+  }
+}

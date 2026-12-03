@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { API, ownerName, priorityTone } from '../lib/wishlist'
+import { API, ownerName, priorityTone, readAdminKey } from '../lib/wishlist'
 import '../styles/wishlist.css'
 
 /*
@@ -34,9 +34,10 @@ function readKey(slug: string) {
     return fromHash
   }
   try {
-    return localStorage.getItem(keyStore(slug))
+    // This list's own link if this browser has it, else the owner's master link.
+    return localStorage.getItem(keyStore(slug)) ?? readAdminKey()
   } catch {
-    return null
+    return readAdminKey()
   }
 }
 
@@ -76,9 +77,13 @@ export default function ListEditor() {
       .then(async (r) => {
         if (r.status === 404) {
           const b = (await r.json().catch(() => ({}))) as { claimable?: boolean }
-          return setState(b.claimable ? 'claimable' : 'missing')
+          return setState(b.claimable || (key && key === readAdminKey()) ? 'claimable' : 'missing')
         }
-        if (r.status === 403) return setState('badkey')
+        if (r.status === 403) {
+          const admin = readAdminKey()
+          if (admin && key !== admin) return setKey(admin) // stale personal link: try the master link
+          return setState('badkey')
+        }
         if (!r.ok) return setState('error')
         if (!key) return setState('nokey')
         setList((await r.json()) as EList)
@@ -127,6 +132,19 @@ export default function ListEditor() {
 
   async function claim() {
     if (!API) return
+    const admin = readAdminKey()
+    if (admin && key === admin) {
+      // Owner setting the list up from the master link: no personal link needed.
+      const r = await fetch(`${API}/admin/lists/${encodeURIComponent(slug)}/setup`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-admin-key': admin },
+        body: JSON.stringify({ name: owner }),
+      })
+      if (!r.ok) return alert('Could not set up the list.')
+      setList(((await r.json()) as { list: EList }).list)
+      setState('ready')
+      return
+    }
     const r = await fetch(`${API}/lists/${encodeURIComponent(slug)}/claim`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -153,16 +171,22 @@ export default function ListEditor() {
   const editUrl = key ? `${window.location.origin}/wishlist/${slug}/edit#key=${key}` : ''
 
   if (state === 'loading') return <article className="article wl"><p className="wl-loading">Loading…</p></article>
-  if (state === 'claimable')
+  if (state === 'claimable') {
+    const viaAdmin = Boolean(key) && key === readAdminKey()
     return (
       <article className="article wl wle">
         <h1>Set up {owner}'s Wishlist</h1>
-        <p>This creates the list and gives you a private link for editing it. Only someone with that link can make changes.</p>
+        <p>
+          {viaAdmin
+            ? 'You’re signed in with your master link, so you can edit this list from here or from Manage wishlists.'
+            : 'This creates the list and gives you a private link for editing it. Only someone with that link can make changes.'}
+        </p>
         <button type="button" className="wl-btn wle-big" onClick={claim}>
-          Create my list
+          {viaAdmin ? 'Set up this list' : 'Create my list'}
         </button>
       </article>
     )
+  }
   if (state !== 'ready' || !list)
     return (
       <article className="article wl wle">
