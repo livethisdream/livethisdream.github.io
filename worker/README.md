@@ -9,8 +9,10 @@ Cloudflare Worker behind every wishlist:
   name in `ALLOWED_LISTS` in `wrangler.toml`, merge (the Worker redeploys),
   then they open `/wishlist/<name>/edit`, tap **Create my list**, and
   bookmark the page: that private link is their edit key.
-  Lost link? Delete `listkey:<name>` from the KV namespace in the Cloudflare
-  dashboard and they can set it up again (the list itself is kept).
+  **Master link:** open `/wishlist/admin` once, tap **Create my master link**,
+  and bookmark it. It edits every list, sets lists up, and issues or replaces
+  anyone's personal edit link, so personal links are optional. Lost the
+  master link? Delete `adminkey` in the KV namespace and create it again.
 
 Cloudflare Worker that stores "someone bought this" marks for `/wishlist`.
 The wishlist content itself stays one-way (Obsidian → Gitea → this repo);

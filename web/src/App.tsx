@@ -6,6 +6,7 @@ import Courses from './pages/Courses'
 import Projects from './pages/Projects'
 import Wishlist from './pages/Wishlist'
 import WishlistIndex from './pages/WishlistIndex'
+import AdminPage from './pages/AdminPage'
 import ListPage from './pages/ListPage'
 import ListEditor from './pages/ListEditor'
 import QR from './pages/QR'
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="posts/grcon25-ctf" element={<GRCon25CTF />} />
         <Route path="wishlist" element={<WishlistIndex />} />
         <Route path="wishlist/nr" element={<Wishlist />} />
+        <Route path="wishlist/admin" element={<AdminPage />} />
         <Route path="wishlist/nr/edit" element={<Navigate to="/wishlist/nr" replace />} />
         <Route path="nr-wishlist" element={<Navigate to="/wishlist/nr" replace />} />
         <Route path="wishlist/:slug" element={<ListPage />} />

@@ -466,3 +466,36 @@
 .wli-go { margin-top: 8px; font-size: 0.85rem; font-weight: 700; color: var(--tps-mid); }
 .wl-back { display: inline-block; margin-bottom: 6px; font-size: 0.85rem; font-weight: 600; color: var(--tps-mid); text-decoration: none; }
 .wl-back:hover { text-decoration: underline; }
+
+/* ---- /wishlist/admin ---------------------------------------------------- */
+.wla-list { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.wla-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--tps-edge);
+  background: var(--wl-card);
+}
+.wla-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wla-name { font-weight: 700; color: var(--ink); }
+.wla-meta { font-size: 0.8rem; color: var(--ink-3); }
+.wla-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.wla-actions a.wle-mini { display: inline-flex; align-items: center; text-decoration: none; }
+.wla-issued {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--tps-bg);
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.wla-issued code { word-break: break-all; font-size: 0.78rem; }
+.wla-issued .wl-toggle { align-self: flex-start; }
+a.wl-toggle { display: inline-block; text-decoration: none; margin-bottom: 8px; }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Wishlist } from '../components/WishlistView'
-import { API, LISTS, type ListRef } from '../lib/wishlist'
+import { API, LISTS, readAdminKey, type ListRef } from '../lib/wishlist'
 import '../styles/wishlist.css'
 
 /* /wishlist: a card per person's list (see LISTS in lib/wishlist.ts). */
@@ -44,6 +44,11 @@ export default function WishlistIndex() {
       <header className="wl-hero">
         <h1>Our Wishlists</h1>
         <p className="wl-meta">Pick a person to see their ideas. Tap “I bought this” on anything you get so nobody doubles up.</p>
+        {readAdminKey() && (
+          <Link className="wl-toggle" to="/wishlist/admin">
+            Manage wishlists
+          </Link>
+        )}
       </header>
       <ul className="wli-grid">
         {LISTS.map((ref) => {
