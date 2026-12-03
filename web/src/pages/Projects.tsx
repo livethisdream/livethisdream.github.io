@@ -11,6 +11,26 @@ interface Writeup {
 
 const writeups: Writeup[] = [
   {
+    to: 'https://livethisdream.github.io/sdr-flex/',
+    external: true,
+    title: 'SDR Flex — Browser Signal Analysis',
+    blurb:
+      'Start at the spectrum and drill in: drag across the waterfall to select a signal, demodulate ' +
+      'and decode it, and get a GNU Radio flowgraph built behind you. Runs in the browser on a ' +
+      'synthetic scene and fourteen example captures; nothing to install.',
+    date: '2026-12-02',
+  },
+  {
+    to: 'https://livethisdream.github.io/phaser/',
+    external: true,
+    title: 'Phaser Simulator — X-Band Beamforming',
+    blurb:
+      'The browser dashboard for the ADALM-PHASER 8-element phased array, driven by an in-page ' +
+      'physics simulator: steer the beam, taper the array, and watch the pattern. A CW Doppler ' +
+      'radar demo sits beside it at /phaser/radar/.',
+    date: '2026-11-17',
+  },
+  {
     to: '/slides/grcon26-ctf/',
     external: true,
     title: 'GRCon 26 CTF Walkthrough Slides (spoilers)',
