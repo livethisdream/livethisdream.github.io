@@ -24,8 +24,11 @@ port_busy() {
     ss -Hltn "sport = :$p" 2>/dev/null | grep -q .
   else
     # /proc/net/tcp{,6}: state 0A = LISTEN; local port is hex after the colon.
-    local hex; hex=$(printf '%04X' "$p")
-    awk -v h="$hex" '$4=="0A" { split($2,a,":"); if (a[2]==h) f=1 } END { exit !f }' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+    local hex f files=()
+    hex=$(printf '%04X' "$p")
+    for f in /proc/net/tcp /proc/net/tcp6; do [ -r "$f" ] && files+=("$f"); done
+    [ ${#files[@]} -gt 0 ] || return 1
+    awk -v h="$hex" '$4=="0A" { n=split($2,a,":"); if (a[n]==h) found=1 } END { exit found ? 0 : 1 }' "${files[@]}"
   fi
 }
 
