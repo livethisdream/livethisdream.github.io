@@ -10,6 +10,10 @@ the `web` container (Caddy) serves it on `127.0.0.1:8088`.
 
 ## Set up (one time)
 
+Quickest: `./setup.sh` in this folder does steps 1 and prints step 2's
+settings (free port, start, checks). Or by hand:
+
+
 1. On hermes, copy this folder somewhere (e.g. `~/wishlist`) and start it:
    ```sh
    echo WISHLIST_PORT=8088 > .env  # any free port
