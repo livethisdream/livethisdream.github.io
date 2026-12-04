@@ -4,7 +4,7 @@ workers_dev = true
 compatibility_date = "2026-11-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://livethisdream.github.io,http://localhost:5173"
+ALLOWED_ORIGINS = "https://livethisdream.github.io,https://wishlist.neilandkristi.net,http://localhost:5173"
 WISHLIST_URL = "https://livethisdream.github.io/wishlist.json"
 # Web-managed lists that may be set up (one-time claim of the edit link at
 # https://livethisdream.github.io/wishlist/<name>/edit). Comma-separated.

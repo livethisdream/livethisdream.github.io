@@ -123,6 +123,10 @@ export default function AdminPage() {
           </Link>
           <h1>Manage wishlists</h1>
         </div>
+        <div className="wle-head-links">
+          {/* Only a browser that already holds the master link gets here. */}
+          <CopyButton text={masterUrl} label="Copy master link" />
+        </div>
       </header>
 
       {justClaimed && (

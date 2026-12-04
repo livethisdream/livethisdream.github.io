@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # to publish the build to the site-dist branch (self-hosted mirror)
   pages: write
   id-token: write
 
@@ -71,6 +71,22 @@ jobs:
         run: npm run build
         env:
           VITE_WISHLIST_API: ${{ steps.wishlist.outputs.url }}
+
+      # Self-hosted mirrors (deploy/hermes) pull this branch. One commit,
+      # force-pushed each build, so it stays small.
+      - name: Publish build to site-dist branch
+        if: github.ref == 'refs/heads/main'
+        working-directory: web/dist
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b site-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Site build ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site-dist
+          rm -rf .git
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
