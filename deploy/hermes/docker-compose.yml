@@ -1,0 +1,31 @@
+# Self-hosted mirror of the wishlists at https://wishlist.neilandkristi.net
+# (see README.md). Same site and same lists as livethisdream.github.io.
+#
+#   sync: pulls the latest build from the repo's site-dist branch every few minutes
+#   web:  Caddy serving it on port 8088 (plain HTTP; the Cloudflare Tunnel does TLS)
+
+services:
+  sync:
+    image: alpine/git:2.47.2
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/sync.sh"]
+    environment:
+      REPO: https://github.com/livethisdream/livethisdream.github.io.git
+      BRANCH: site-dist
+      INTERVAL: "300"   # seconds between checks
+    volumes:
+      - ./sync.sh:/sync.sh:ro
+      - site:/srv/site
+
+  web:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    depends_on: [sync]
+    ports:
+      - "127.0.0.1:8088:80"   # only the tunnel (on this host) needs to reach it
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - site:/srv/site:ro
+
+volumes:
+  site:
