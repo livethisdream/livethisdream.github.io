@@ -12,20 +12,23 @@ the `web` container (Caddy) serves it on `127.0.0.1:8088`.
 
 1. On hermes, copy this folder somewhere (e.g. `~/wishlist`) and start it:
    ```sh
+   echo WISHLIST_PORT=8088 > .env  # any free port
    docker compose up -d
    docker compose logs -f sync     # should say "cloned Site build …"
-   curl -I http://127.0.0.1:8088/wishlist   # 200
+   curl -I http://127.0.0.1:8088/wishlist   # 200 (use your port)
    ```
 2. Cloudflare dashboard → Zero Trust → Networks → Tunnels → your hermes
    tunnel → **Public Hostname** → Add:
    - Subdomain `wishlist`, domain `neilandkristi.net`
-   - Service: `HTTP` → `localhost:8088`
+   - Service: `HTTP` → `localhost:<your port>` (8088 by default)
      (if cloudflared runs in Docker rather than on the host, use the host's
      LAN IP, or put cloudflared on this compose network and use `web:80`)
 3. Open https://wishlist.neilandkristi.net — it redirects to `/wishlist`.
 
-Port 8088 taken? Change the left side of `127.0.0.1:8088:80` and the tunnel
-service to match. Already running Caddy for other sites? You can instead add
+Port 8088 taken? Find a free one (`ss -ltn | grep :8090` prints nothing if
+8090 is free), put `WISHLIST_PORT=8090` in a `.env` file next to
+`docker-compose.yml`, run `docker compose up -d`, and point the tunnel at
+`localhost:8090`. Already running Caddy for other sites? You can instead add
 the `:80 { … }` block from `Caddyfile` to it as `http://wishlist.neilandkristi.net`
 with `root` pointing at the synced folder; the compose file is just the
 simplest self-contained option.

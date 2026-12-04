@@ -2,7 +2,8 @@
 # (see README.md). Same site and same lists as livethisdream.github.io.
 #
 #   sync: pulls the latest build from the repo's site-dist branch every few minutes
-#   web:  Caddy serving it on port 8088 (plain HTTP; the Cloudflare Tunnel does TLS)
+#   web:  Caddy serving it on 127.0.0.1:$WISHLIST_PORT (default 8088; plain HTTP,
+#         the Cloudflare Tunnel does TLS)
 
 services:
   sync:
@@ -22,7 +23,9 @@ services:
     restart: unless-stopped
     depends_on: [sync]
     ports:
-      - "127.0.0.1:8088:80"   # only the tunnel (on this host) needs to reach it
+      # Only the tunnel (on this host) needs to reach it. Pick a free port with
+      # WISHLIST_PORT in a .env file next to this one (default 8088).
+      - "127.0.0.1:${WISHLIST_PORT:-8088}:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - site:/srv/site:ro
