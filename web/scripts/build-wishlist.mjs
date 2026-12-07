@@ -34,8 +34,15 @@ const LINKED = /^\[([^\]]*)\]\(\s*<?([^\s)>]*)>?(?:\s+"[^"]*")?\s*\)/
 export const titleId = (title) =>
   createHash('sha256').update('title:' + title.toLowerCase().replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 12)
 
+// "![alt](https://image)" anywhere on an item's line pins that item's photo.
+const PINNED_IMAGE = /!\[[^\]]*\]\(\s*<?(https?:\/\/[^\s)>]+)>?[^)]*\)/
+
 function parseItem(rest) {
-  const text = rest.replace(/\s*\[[\w-]+::[^\]]*\]/g, '').trim() // drop Dataview fields
+  const pinned = rest.match(PINNED_IMAGE)?.[1] ?? null
+  const text = rest
+    .replace(new RegExp(PINNED_IMAGE.source, 'g'), '')
+    .replace(/\s*\[[\w-]+::[^\]]*\]/g, '') // drop Dataview fields
+    .trim()
   const m = text.match(LINKED)
   let title = (m ? m[1] : text).replace(/\*\*|__|`/g, '').trim()
   let url = null
@@ -49,7 +56,7 @@ function parseItem(rest) {
   }
   if (!title) title = url ? new URL(url).host : ''
   if (!title) return null // "- [ ]" with nothing after it
-  return { id: url ? itemId(url) : titleId(title), title, description: '', url, image: null, host: url ? new URL(url).host : null }
+  return { id: url ? itemId(url) : titleId(title), title, description: '', url, image: null, pinned, host: url ? new URL(url).host : null }
 }
 
 export function parse(md) {
@@ -99,7 +106,8 @@ async function addImages(data) {
   const items = data.sections.flatMap((s) => s.items)
   await Promise.all(
     items.map(async (item) => {
-      const override = (item.url && overrides[item.url]) ?? overrides[item.id]
+      const override = item.pinned ?? (item.url && overrides[item.url]) ?? overrides[item.id]
+      delete item.pinned
       if (!override && !item.url) return // plain item, nothing to look up
       if (!override && cached.has(item.id)) {
         item.image = `/wishlist-img/${cached.get(item.id)}`
@@ -140,6 +148,7 @@ async function addImages(data) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const data = { updated: lastUpdated(), ...parse(readFileSync(src, 'utf8')) }
   if (process.env.WISHLIST_OFFLINE !== '1') await addImages(data)
+  else for (const i of data.sections.flatMap((x) => x.items)) { i.image = i.pinned ?? null; delete i.pinned }
   mkdirSync(dirname(out), { recursive: true })
   writeFileSync(out, JSON.stringify(data, null, 2) + '\n')
   const n = data.sections.reduce((a, s) => a + s.items.length, 0)
