@@ -519,3 +519,20 @@ a.wl-toggle { display: inline-block; text-decoration: none; margin-bottom: 8px; 
 .wla-marks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .wla-marks li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; }
 .wla-mark-title { font-weight: 600; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wla-history { margin-top: 36px; }
+.wla-filter { max-width: 220px; margin: 14px 0 6px; }
+.wla-hist { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wla-hist li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--tps-edge);
+  background: var(--wl-card);
+}
+.wla-hist .wle-thumb { width: 44px; height: 44px; }
+.wla-hist-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wla-hist-main a { color: inherit; text-decoration: none; }
+.wla-hist-main a:hover { color: var(--tps-mid); }
