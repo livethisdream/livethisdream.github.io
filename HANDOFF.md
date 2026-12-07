@@ -9,9 +9,9 @@ e.g. one running on **hermes**). Last updated 2026-12-04.
 |---|---|---|
 | Site (React + Vite SPA) | `web/` | Deployed by `.github/workflows/pages-deploy.yml` to **livethisdream.github.io** on every push to `main`. |
 | Overview | `/wishlist` | A card per list, from `LISTS` in `web/src/lib/wishlist.ts`. |
-| Neil's list | `/wishlist/nr` | Built from `pages/wishlist.md`, the raw Obsidian note, by `web/scripts/build-wishlist.mjs` (images and descriptions fetched at build). |
+| Neil's list | `/wishlist/nr` | Built from `pages/wishlist.md`, the raw Obsidian note, by `web/scripts/build-wishlist.mjs`. Photos come from the shared lookup in `worker/src/preview.js`; pin one with `![](image-link)` on the item's line. |
 | Obsidian sync | `gitea/wishlist-sync.yml` | Gitea Action in the vault repo pushes `_Wishlist.md` to `pages/wishlist.md` (token: `GH_WISHLIST_TOKEN`). One-way. |
-| Web-managed lists | `/wishlist/<name>`, editor at `/wishlist/<name>/edit` | Stored in the Worker's KV. Names allowed by `ALLOWED_LISTS` in `worker/wrangler.toml`: kmr, avi, luka, ezra, judah. |
+| Web-managed lists | `/wishlist/<name>`, editor at `/wishlist/<name>/edit` (Photo link field, Find photo, Find missing photos) | Stored in the Worker's KV. Names allowed by `ALLOWED_LISTS` in `worker/wrangler.toml`: kmr, avi, luka, ezra, judah. |
 | Manage page | `/wishlist/admin` | The owner's **master link** (`#key=…`) edits every list, sets lists up, and issues or replaces personal edit links. Lost? Delete KV key `adminkey` and create it again. |
 | Bought marks | Worker `/marks` | Hidden by default ("Show what's been bought"). |
 | Worker (API) | `worker/` | Cloudflare Worker + KV namespace `wishlist-marks`. Deployed by `.github/workflows/worker-deploy.yml` (secret `CLOUDFLARE_API_TOKEN`) on pushes touching `worker/`. The site finds its URL at build time. |

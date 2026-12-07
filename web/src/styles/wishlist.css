@@ -499,3 +499,20 @@
 .wla-issued code { word-break: break-all; font-size: 0.78rem; }
 .wla-issued .wl-toggle { align-self: flex-start; }
 a.wl-toggle { display: inline-block; text-decoration: none; margin-bottom: 8px; }
+
+/* Editor: photo helpers */
+.wle-photos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--tps-bg);
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+.wle-photos .wl-toggle { margin: 0; }
+.wle-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 6px; }

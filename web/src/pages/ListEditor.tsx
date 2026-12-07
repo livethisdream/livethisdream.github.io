@@ -60,6 +60,28 @@ function normalizeUrl(raw: string): string | null {
   }
 }
 
+// A photo must be an https image link (http is upgraded).
+function normalizeImage(raw: string): string | null {
+  const url = normalizeUrl(raw)
+  if (!url) return null
+  const u = new URL(url)
+  u.protocol = 'https:'
+  return u.href
+}
+
+type Preview = { title: string; image: string | null; description: string }
+async function fetchPreview(slug: string, key: string, url: string): Promise<Preview | null> {
+  if (!API) return null
+  try {
+    const r = await fetch(`${API}/lists/${encodeURIComponent(slug)}/preview?url=${encodeURIComponent(url)}`, {
+      headers: { 'x-edit-key': key },
+    })
+    return r.ok ? ((await r.json()) as Preview) : null
+  } catch {
+    return null
+  }
+}
+
 export default function ListEditor() {
   const { slug = '' } = useParams()
   const owner = ownerName(slug)
@@ -68,6 +90,7 @@ export default function ListEditor() {
   const [state, setState] = useState<'loading' | 'ready' | 'claimable' | 'nokey' | 'badkey' | 'missing' | 'error'>('loading')
   const [status, setStatus] = useState<Status>('idle')
   const [justClaimed, setJustClaimed] = useState(false)
+  const [finding, setFinding] = useState<{ done: number; total: number; found: number } | null>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -204,6 +227,33 @@ export default function ListEditor() {
       </article>
     )
 
+  const missing = list.sections.flatMap((s) => s.items).filter((i) => !i.received && i.url && !i.image)
+
+  async function findMissing() {
+    if (!key || finding) return
+    setFinding({ done: 0, total: missing.length, found: 0 })
+    const found: Record<string, Preview> = {}
+    let done = 0
+    for (const it of missing) {
+      const p = await fetchPreview(slug, key, it.url!)
+      done++
+      if (p?.image) found[it.id] = p
+      setFinding({ done, total: missing.length, found: Object.keys(found).length })
+    }
+    if (Object.keys(found).length)
+      update((d) => {
+        for (const s of d.sections)
+          for (const i of s.items) {
+            const p = found[i.id]
+            if (p && !i.image) {
+              i.image = p.image
+              i.description ||= p.description
+            }
+          }
+      })
+    setTimeout(() => setFinding(null), 4000)
+  }
+
   const active = list.sections.map((s, si) => ({ ...s, si, items: s.items.map((it, ii) => ({ it, ii })).filter(({ it }) => !it.received) }))
   const received = list.sections.flatMap((s, si) => s.items.map((it, ii) => ({ it, si, ii })).filter(({ it }) => it.received))
 
@@ -252,6 +302,27 @@ export default function ListEditor() {
         onAdd={(item, si) => update((d) => void d.sections[si].items.unshift(item))}
       />
 
+      {(missing.length > 0 || finding) && (
+        <div className="wle-photos">
+          {finding ? (
+            <span>
+              {finding.done < finding.total
+                ? `Looking for photos… ${finding.done}/${finding.total}`
+                : `Found ${finding.found} of ${finding.total}. Add the rest with “Photo link” on each item.`}
+            </span>
+          ) : (
+            <>
+              <span>
+                {missing.length} {missing.length === 1 ? 'item has' : 'items have'} no photo.
+              </span>
+              <button type="button" className="wl-toggle" onClick={findMissing}>
+                Find missing photos
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {active.map((s) => (
         <section key={s.name + s.si} className={`wl-section tone-${priorityTone(s.name)}`}>
           <h2 className="wl-section-title">
@@ -265,6 +336,8 @@ export default function ListEditor() {
               <Row
                 key={it.id}
                 item={it}
+                slug={slug}
+                editKey={key ?? ''}
                 sections={list.sections.map((x) => x.name)}
                 sectionIndex={s.si}
                 first={pos === 0}
@@ -392,14 +465,11 @@ function AddItem(props: {
     setLooked(url)
     setLooking(true)
     try {
-      const r = await fetch(`${API}/lists/${encodeURIComponent(slug)}/preview?url=${encodeURIComponent(url)}`, {
-        headers: { 'x-edit-key': editKey },
-      })
-      if (r.ok) {
-        const p = (await r.json()) as { title: string; image: string | null; description: string }
+      const p = await fetchPreview(slug, editKey, url)
+      if (p) {
         setTitle((t) => t || p.title)
         setDescription((d) => d || p.description)
-        setImage(p.image)
+        setImage((i) => i || p.image)
       }
     } finally {
       setLooking(false)
@@ -412,9 +482,11 @@ function AddItem(props: {
     if (link.trim() && !url) return alert('That link doesn’t look right.')
     const name = title.trim()
     if (!name) return alert('Give it a name.')
+    const photo = image ? normalizeImage(image) : null
+    if (image && !photo) return alert('That photo link doesn’t look right.')
     const id = url ? await urlId(url) : randomId()
     if (existing.has(id)) return alert('That link is already on your list.')
-    onAdd({ id, title: name, url, image, description: description.trim(), host: url ? new URL(url).host : null, received: false }, section)
+    onAdd({ id, title: name, url, image: photo, description: description.trim(), host: url ? new URL(url).host : null, received: false }, section)
     setLink('')
     setTitle('')
     setDescription('')
@@ -452,6 +524,18 @@ function AddItem(props: {
         <input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Wool socks, size M" />
       </label>
       <label className="wle-field">
+        <span>Photo link (optional)</span>
+        <input
+          type="text"
+          inputMode="url"
+          autoCapitalize="off"
+          autoCorrect="off"
+          placeholder="Long-press a product photo → Copy image address"
+          value={image ?? ''}
+          onChange={(e) => setImage(e.target.value.trim() || null)}
+        />
+      </label>
+      <label className="wle-field">
         <span>Note (optional)</span>
         <textarea value={description} maxLength={400} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder="Color, size, anything helpful" />
       </label>
@@ -476,6 +560,8 @@ function AddItem(props: {
 
 function Row(props: {
   item: EItem
+  slug: string
+  editKey: string
   sections: string[]
   sectionIndex: number
   first: boolean
@@ -486,8 +572,21 @@ function Row(props: {
   onReceived: () => void
   onDelete: () => void
 }) {
-  const { item, sections, sectionIndex, first, last, onChange, onMove, onSection, onReceived, onDelete } = props
+  const { item, slug, editKey, sections, sectionIndex, first, last, onChange, onMove, onSection, onReceived, onDelete } = props
   const [open, setOpen] = useState(false)
+  const [photoNote, setPhotoNote] = useState('')
+
+  async function findPhoto() {
+    if (!item.url) return
+    setPhotoNote('Looking…')
+    const p = await fetchPreview(slug, editKey, item.url)
+    if (p?.image) {
+      onChange({ image: p.image, description: item.description || p.description })
+      setPhotoNote('Found one ✓')
+    } else {
+      setPhotoNote('No photo found. Paste a photo link instead.')
+    }
+  }
   return (
     <li className={`wle-row${open ? ' is-open' : ''}`}>
       <Thumb item={item} />
@@ -528,6 +627,38 @@ function Row(props: {
               }}
             />
           </label>
+          <label className="wle-field">
+            <span>Photo link</span>
+            <input
+              key={item.image ?? 'none'}
+              type="text"
+              inputMode="url"
+              autoCapitalize="off"
+              autoCorrect="off"
+              defaultValue={item.image ?? ''}
+              placeholder="Long-press a product photo → Copy image address"
+              onBlur={(e) => {
+                const v = e.target.value.trim()
+                if (v === (item.image ?? '')) return
+                const photo = v ? normalizeImage(v) : null
+                if (v && !photo) return alert('That photo link doesn’t look right.')
+                onChange({ image: photo })
+              }}
+            />
+          </label>
+          <div className="wle-photo-actions">
+            {item.url && (
+              <button type="button" className="wle-mini" onClick={findPhoto}>
+                Find photo
+              </button>
+            )}
+            {item.image && (
+              <button type="button" className="wle-mini" onClick={() => onChange({ image: null })}>
+                Remove photo
+              </button>
+            )}
+            {photoNote && <span className="wle-row-sub">{photoNote}</span>}
+          </div>
           <label className="wle-field">
             <span>Note</span>
             <textarea value={item.description} maxLength={400} rows={2} onChange={(e) => onChange({ description: e.target.value })} />
