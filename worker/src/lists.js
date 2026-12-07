@@ -11,6 +11,7 @@
 import { json, sha256, rateLimited, clientIp } from './util.js'
 import { preview } from './preview.js'
 import { backfillList } from './backfill.js'
+import { recordIfBought } from './history.js'
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,31}$/
 const ID = /^[0-9a-f]{12}$/
@@ -187,6 +188,16 @@ export async function handleLists(req, env, cors, originOk, path, ctx) {
         }
       }
     await env.MARKS.put(`list:${slug}`, JSON.stringify(doc))
+    // Items that were open and are now received or deleted: if someone had
+    // marked them bought, move them to the bought history.
+    const now = new Map(doc.sections.flatMap((s) => s.items).map((i) => [i.id, i]))
+    for (const [id, old] of had) {
+      if (old.received) continue
+      const cur = now.get(id)
+      if (cur && !cur.received) continue
+      const it = cur ?? old
+      await recordIfBought(env, slug, id, { title: it.title, url: it.url, image: it.image }, cur ? 'received' : 'removed')
+    }
     // Look up photos for new items without one, after responding.
     ctx?.waitUntil(backfillList(env, slug, 3).catch(() => 0))
     return json(doc, 200, noStore)

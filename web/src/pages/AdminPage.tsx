@@ -199,6 +199,8 @@ export default function AdminPage() {
           )
         })}
       </ul>
+      <History adminKey={key ?? ''} />
+
       <p className="wle-empty">
         Lists come from <code>ALLOWED_LISTS</code> in <code>worker/wrangler.toml</code>; your own list ({LISTS.find((l) => l.source === 'static')?.name}'s)
         updates from Obsidian.
@@ -290,5 +292,104 @@ function MarksPanel({ slug, adminKey, name }: { slug: string; adminKey: string; 
         </>
       )}
     </div>
+  )
+}
+
+// Bought history: items someone marked as bought that have since been
+// received (or deleted). Newest first, filterable by person.
+function History({ adminKey }: { adminKey: string }) {
+  type E = { key: string; list: string; id: string; title: string; url: string | null; image: string | null; boughtAt: number | null; receivedAt: number; reason: 'received' | 'removed' }
+  const [entries, setEntries] = useState<E[] | null>(null)
+  const [who, setWho] = useState('')
+
+  const load = useCallback(async () => {
+    if (!API) return
+    const r = await fetch(`${API}/admin/history`, { headers: { 'x-admin-key': adminKey } })
+    setEntries(r.ok ? ((await r.json()) as { entries: E[] }).entries : [])
+  }, [adminKey])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function remove(e: E) {
+    if (!API || !confirm(`Remove "${e.title}" from the history?`)) return
+    await fetch(`${API}/admin/history?key=${encodeURIComponent(e.key)}`, { method: 'DELETE', headers: { 'x-admin-key': adminKey } })
+    load()
+  }
+
+  const day = (t: number | null) =>
+    t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'unknown'
+  const people = [...new Set((entries ?? []).map((e) => e.list))]
+  const shown = (entries ?? []).filter((e) => !who || e.list === who)
+
+  return (
+    <section className="wl-section wla-history">
+      <h2 className="wl-section-title">
+        Bought history
+        <span className="wl-count">{entries?.length ?? 0}</span>
+      </h2>
+      {entries === null ? (
+        <p className="wle-empty">Loading…</p>
+      ) : entries.length === 0 ? (
+        <p className="wle-empty">
+          Nothing yet. When an item someone marked as bought is received (checked off or marked Received), it's
+          saved here.
+        </p>
+      ) : (
+        <>
+          {people.length > 1 && (
+            <label className="wle-field wla-filter">
+              <span>Show</span>
+              <select value={who} onChange={(e) => setWho(e.target.value)}>
+                <option value="">Everyone</option>
+                {people.map((p) => (
+                  <option key={p} value={p}>
+                    {ownerName(p)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <ul className="wla-hist">
+            {shown.map((e) => (
+              <li key={e.key}>
+                <HistThumb image={e.image} title={e.title} />
+                <span className="wla-hist-main">
+                  <span className="wla-mark-title">
+                    {e.url ? (
+                      <a href={e.url} target="_blank" rel="noopener noreferrer">
+                        {e.title}
+                      </a>
+                    ) : (
+                      e.title
+                    )}
+                  </span>
+                  <span className="wla-meta">
+                    {ownerName(e.list)} · bought {day(e.boughtAt)} · {e.reason === 'received' ? 'received' : 'removed'} {day(e.receivedAt)}
+                  </span>
+                </span>
+                <button type="button" className="wle-mini" aria-label={`Remove ${e.title} from history`} onClick={() => remove(e)}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+function HistThumb({ image, title }: { image: string | null; title: string }) {
+  const [ok, setOk] = useState(true)
+  return (
+    <span className="wle-thumb" aria-hidden="true">
+      {image && ok ? (
+        <img src={image} alt="" referrerPolicy="no-referrer" onError={() => setOk(false)} />
+      ) : (
+        <span>{title.charAt(0).toUpperCase()}</span>
+      )}
+    </span>
   )
 }

@@ -10,11 +10,14 @@
 //   GET  /admin/marks?list=<name>      X-Admin-Key: { marks: [{ id, at, legacy }] }
 //   DELETE /admin/marks/<name>/<id>    X-Admin-Key: clear a bought mark (also the
 //                                      older list-less mark for that item)
+//   GET  /admin/history[?list=<name>]  X-Admin-Key: { entries: [...] } newest first
+//   DELETE /admin/history?key=<key>    X-Admin-Key: remove one history entry
 // The master key also works as X-Edit-Key on /lists/<name> (see lists.js).
 // Lost it? Delete `adminkey` in the KV namespace and claim again.
 import { json, sha256, rateLimited, clientIp } from './util.js'
 import { allowedSlugs, newKey, isAdmin, cleanName, newListDoc } from './lists.js'
 import { marksFor } from './marks.js'
+import { listHistory } from './history.js'
 
 export async function handleAdmin(req, env, cors, originOk, path) {
   const noStore = { ...cors, 'cache-control': 'no-store' }
@@ -51,6 +54,17 @@ export async function handleAdmin(req, env, cors, originOk, path) {
       })
     }
     return json({ lists }, 200, noStore)
+  }
+
+  if (path === '/admin/history') {
+    const q = new URL(req.url).searchParams
+    if (req.method === 'GET') return json({ entries: await listHistory(env, q.get('list') || null) }, 200, noStore)
+    if (req.method === 'DELETE') {
+      const k = q.get('key') ?? ''
+      if (!/^history:[a-z0-9-]{1,32}:[0-9a-z]+:[0-9a-f]{12}$/.test(k)) return json({ error: 'bad key' }, 400, cors)
+      await env.MARKS.delete(k)
+      return json({ ok: true }, 200, noStore)
+    }
   }
 
   if (path === '/admin/marks' && req.method === 'GET') {

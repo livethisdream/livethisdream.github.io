@@ -13,25 +13,39 @@
 // manage page. Old clients' /marks and /marks/<id> routes keep working.
 import { json, sha256, rateLimited, clientIp } from './util.js'
 import { allListItemIds, allowedSlugs } from './lists.js'
+import { recordIfBought } from './history.js'
 
 const UNDO_MINUTES = 10
 const MARKS_PER_HOUR = 10
 const ID = /^[0-9a-f]{12}$/
 const LIST = /^[a-z0-9][a-z0-9-]{0,31}$/
 
+const snapshot = (i, base) => ({
+  title: i.title,
+  url: i.url ?? null,
+  image: i.image ? new URL(i.image, base).href : null, // Neil's photos are site-relative
+})
+
+// Open items on one list: id -> { title, url, image }.
+export async function itemsFor(env, list) {
+  if (list === 'nr') {
+    const res = await fetch(env.WISHLIST_URL, { cf: { cacheTtl: 300, cacheEverything: true } })
+    if (!res.ok) throw new Error('wishlist fetch failed')
+    const data = await res.json()
+    return new Map(data.sections.flatMap((s) => s.items).map((i) => [i.id, snapshot(i, env.WISHLIST_URL)]))
+  }
+  if (!allowedSlugs(env).includes(list)) return new Map()
+  const doc = await env.MARKS.get(`list:${list}`, 'json')
+  return new Map((doc?.sections ?? []).flatMap((s) => s.items.filter((i) => !i.received)).map((i) => [i.id, snapshot(i, env.WISHLIST_URL)]))
+}
+
 async function neilIds(env) {
-  const res = await fetch(env.WISHLIST_URL, { cf: { cacheTtl: 300, cacheEverything: true } })
-  if (!res.ok) throw new Error('wishlist fetch failed')
-  const data = await res.json()
-  return new Set(data.sections.flatMap((s) => s.items.map((i) => i.id)))
+  return new Set((await itemsFor(env, 'nr')).keys())
 }
 
 // Item IDs that may be marked on one list (open items only).
 export async function idsFor(env, list) {
-  if (list === 'nr') return neilIds(env)
-  if (!allowedSlugs(env).includes(list)) return new Set()
-  const doc = await env.MARKS.get(`list:${list}`, 'json')
-  return new Set((doc?.sections ?? []).flatMap((s) => s.items.filter((i) => !i.received).map((i) => i.id)))
+  return new Set((await itemsFor(env, list)).keys())
 }
 
 async function allMarkKeys(env) {
@@ -77,6 +91,9 @@ export async function pruneMarks(env) {
       keep = ids === null || ids.has(m.id) // null: couldn't check, keep
     }
     if (!keep) {
+      // A marked item left its list: keep it in the bought history (this also
+      // deletes the mark). Neil's items leave when checked off in Obsidian.
+      if (!m.legacy) await recordIfBought(env, m.list, m.id, null, m.list === 'nr' ? 'received' : 'removed')
       await env.MARKS.delete(k.name)
       removed++
     }
@@ -109,14 +126,17 @@ export async function handleMarks(req, env, cors, originOk, path) {
 
   if (req.method === 'POST') {
     if (!originOk) return json({ error: 'forbidden' }, 403, cors)
-    const ids = list ? await idsFor(env, list) : new Set([...(await neilIds(env)), ...(await allListItemIds(env))])
+    const items = list ? await itemsFor(env, list) : null
+    const ids = list ? new Set(items.keys()) : new Set([...(await neilIds(env)), ...(await allListItemIds(env))])
     if (!ids.has(id)) return json({ error: 'unknown item' }, 404, cors)
     if ((await env.MARKS.get(key)) || (list && (await env.MARKS.get(`mark:${id}`)) && ids.has(id)))
       return json({ error: 'already marked' }, 409, cors)
     if (await rateLimited(env, 'mark', clientIp(req), MARKS_PER_HOUR)) return json({ error: 'slow down' }, 429, cors)
     const token = crypto.randomUUID()
     const at = Date.now()
-    await env.MARKS.put(key, JSON.stringify({ tokenHash: await sha256(token) }), { metadata: { at } })
+    // Snapshot the item so the bought history can show it after it's gone.
+    const item = items?.get(id) ?? null
+    await env.MARKS.put(key, JSON.stringify({ tokenHash: await sha256(token), item }), { metadata: { at } })
     return json({ token, at }, 201, noStore)
   }
 
