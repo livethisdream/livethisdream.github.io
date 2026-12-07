@@ -516,3 +516,6 @@ a.wl-toggle { display: inline-block; text-decoration: none; margin-bottom: 8px; 
 }
 .wle-photos .wl-toggle { margin: 0; }
 .wle-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 6px; }
+.wla-marks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wla-marks li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; }
+.wla-mark-title { font-weight: 600; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

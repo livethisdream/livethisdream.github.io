@@ -3,6 +3,10 @@ main = "src/index.js"
 workers_dev = true
 compatibility_date = "2026-11-01"
 
+# Look up missing photos on web lists and tidy old bought marks (src/index.js).
+[triggers]
+crons = ["23 */3 * * *"]
+
 [vars]
 ALLOWED_ORIGINS = "https://livethisdream.github.io,https://wishlist.neilandkristi.net,http://localhost:5173"
 WISHLIST_URL = "https://livethisdream.github.io/wishlist.json"

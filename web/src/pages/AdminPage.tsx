@@ -31,6 +31,8 @@ export default function AdminPage() {
   const [justClaimed, setJustClaimed] = useState(false)
   const [issued, setIssued] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
+  const [openMarks, setOpenMarks] = useState<string | null>(null)
+  const toggleMarks = (slug: string) => setOpenMarks((cur) => (cur === slug ? null : slug))
 
   const load = useCallback(async () => {
     if (!API) return setState('error')
@@ -177,7 +179,13 @@ export default function AdminPage() {
                 <button type="button" className="wle-mini" disabled={busy === r.slug} onClick={() => act(r.slug, 'reset')}>
                   {r.personalLink ? 'New personal link' : 'Make personal link'}
                 </button>
+                {r.setUp && (
+                  <button type="button" className="wle-mini" onClick={() => toggleMarks(r.slug)}>
+                    {openMarks === r.slug ? 'Hide bought' : 'Bought marks'}
+                  </button>
+                )}
               </div>
+              {openMarks === r.slug && <MarksPanel slug={r.slug} adminKey={key ?? ''} name={name} />}
               {issued[r.slug] && (
                 <div className="wla-issued">
                   <span>
@@ -217,5 +225,70 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     >
       {done ? 'Copied ✓' : label}
     </button>
+  )
+}
+
+// A list's bought marks, so the owner can clear ones that are wrong (e.g.
+// older marks that showed on every list holding the same item).
+function MarksPanel({ slug, adminKey, name }: { slug: string; adminKey: string; name: string }) {
+  type M = { id: string; at: number | null; legacy: boolean; title: string }
+  const [marks, setMarks] = useState<M[] | null>(null)
+
+  const load = useCallback(async () => {
+    if (!API) return
+    const headers = { 'x-admin-key': adminKey }
+    const [mr, lr] = await Promise.all([
+      fetch(`${API}/admin/marks?list=${slug}`, { headers }),
+      fetch(`${API}/lists/${slug}`, { headers: { 'x-edit-key': adminKey } }),
+    ])
+    if (!mr.ok || !lr.ok) return setMarks([])
+    const { marks: raw } = (await mr.json()) as { marks: Omit<M, 'title'>[] }
+    const doc = (await lr.json()) as { sections: { items: { id: string; title: string }[] }[] }
+    const titles = new Map(doc.sections.flatMap((s) => s.items).map((i) => [i.id, i.title]))
+    setMarks(raw.map((m) => ({ ...m, title: titles.get(m.id) ?? m.id })).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)))
+  }, [slug, adminKey])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function clear(m: M) {
+    const warn = m.legacy
+      ? `Clear the bought mark on "${m.title}"? This older mark also shows on any other list with the same item, so it clears there too.`
+      : `Clear the bought mark on "${m.title}"?`
+    if (!API || !confirm(warn)) return
+    await fetch(`${API}/admin/marks/${slug}/${m.id}`, { method: 'DELETE', headers: { 'x-admin-key': adminKey } })
+    load()
+  }
+
+  return (
+    <div className="wla-issued">
+      {marks === null ? (
+        <span>Loading…</span>
+      ) : marks.length === 0 ? (
+        <span>Nothing on {name}'s list is marked as bought.</span>
+      ) : (
+        <>
+          <span>
+            Marked as bought on {name}'s list. Clear any that aren't real. Marks labeled "older" were saved before
+            marks belonged to one list, so they may have come from someone else's list.
+          </span>
+          <ul className="wla-marks">
+            {marks.map((m) => (
+              <li key={m.id}>
+                <span className="wla-mark-title">{m.title}</span>
+                <span className="wla-meta">
+                  {m.at ? new Date(m.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
+                  {m.legacy ? ' · older' : ''}
+                </span>
+                <button type="button" className="wle-mini is-danger" onClick={() => clear(m)}>
+                  Clear
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }
