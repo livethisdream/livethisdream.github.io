@@ -10,6 +10,7 @@
 //   GET  /lists/<slug>/preview?url=...   X-Edit-Key: title/photo for a link
 import { json, sha256, rateLimited, clientIp } from './util.js'
 import { preview } from './preview.js'
+import { backfillList } from './backfill.js'
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,31}$/
 const ID = /^[0-9a-f]{12}$/
@@ -92,6 +93,8 @@ export function sanitize(doc) {
           description: str(i.description, 400),
           host: url ? new URL(url).host : null,
           received: i.received === true,
+          // Photo removed on purpose: the backfill won't add one back.
+          noPhoto: i.noPhoto === true && !(image && image.startsWith('https:')),
         }
       }),
   }))
@@ -121,7 +124,7 @@ export async function allListItemIds(env) {
   return ids
 }
 
-export async function handleLists(req, env, cors, originOk, path) {
+export async function handleLists(req, env, cors, originOk, path, ctx) {
   const m = path.match(/^\/lists\/([^/]+)(\/claim|\/preview)?$/)
   if (!m) return json({ error: 'not found' }, 404, cors)
   const slug = decodeURIComponent(m[1]).toLowerCase()
@@ -171,7 +174,21 @@ export async function handleLists(req, env, cors, originOk, path) {
     } catch {
       return json({ error: 'bad list' }, 400, cors)
     }
+    // An editor open since before a photo was found (by the backfill) sends
+    // the item without it: keep the stored photo unless it was removed.
+    const stored = await env.MARKS.get(`list:${slug}`, 'json')
+    const had = new Map((stored?.sections ?? []).flatMap((s) => s.items).map((i) => [i.id, i]))
+    for (const s of doc.sections)
+      for (const i of s.items) {
+        const old = had.get(i.id)
+        if (!i.image && !i.noPhoto && old?.image) {
+          i.image = old.image
+          if (!i.description) i.description = old.description ?? ''
+        }
+      }
     await env.MARKS.put(`list:${slug}`, JSON.stringify(doc))
+    // Look up photos for new items without one, after responding.
+    ctx?.waitUntil(backfillList(env, slug, 3).catch(() => 0))
     return json(doc, 200, noStore)
   }
 

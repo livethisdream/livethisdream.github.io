@@ -44,7 +44,7 @@ function save(key: string, value: unknown) {
   }
 }
 
-export default function WishlistView({ title, list, error }: { title: string; list: Wishlist | null; error: string | null }) {
+export default function WishlistView({ listSlug, title, list, error }: { listSlug: string; title: string; list: Wishlist | null; error: string | null }) {
   const [marks, setMarks] = useState<Marks>({})
   const [undo, setUndo] = useState<Undo>(() => load(UNDO_KEY, {}))
   const [show, setShow] = useState<boolean>(() => load(SHOW_KEY, false))
@@ -54,12 +54,12 @@ export default function WishlistView({ title, list, error }: { title: string; li
   const refreshMarks = useCallback(async () => {
     if (!API) return
     try {
-      const res = await fetch(`${API}/marks`)
+      const res = await fetch(`${API}/marks?list=${encodeURIComponent(listSlug)}`)
       if (res.ok) setMarks(((await res.json()) as { marks: Marks }).marks)
     } catch {
       /* marks are best-effort; the list still renders */
     }
-  }, [])
+  }, [listSlug])
 
   useEffect(() => {
     refreshMarks()
@@ -82,10 +82,10 @@ export default function WishlistView({ title, list, error }: { title: string; li
     if (!confirm(`Mark "${item.title}" as bought? Everyone visiting this page will see it.`)) return
     setBusy(item.id)
     try {
-      const res = await fetch(`${API}/marks/${item.id}`, { method: 'POST' })
+      const res = await fetch(`${API}/marks/${listSlug}/${item.id}`, { method: 'POST' })
       if (res.status === 201) {
         const { token, at } = (await res.json()) as { token: string; at: number }
-        updateUndo({ ...undo, [item.id]: { token, at } })
+        updateUndo({ ...undo, [`${listSlug}:${item.id}`]: { token, at } })
         setMarks({ ...marks, [item.id]: { at } })
       } else if (res.status === 409) {
         alert('Someone already marked this one as bought.')
@@ -103,17 +103,17 @@ export default function WishlistView({ title, list, error }: { title: string; li
   }
 
   async function undoMark(item: Item) {
-    const u = undo[item.id]
+    const u = undo[`${listSlug}:${item.id}`]
     if (!API || !u) return
     setBusy(item.id)
     try {
-      const res = await fetch(`${API}/marks/${item.id}`, { method: 'DELETE', headers: { 'x-undo-token': u.token } })
+      const res = await fetch(`${API}/marks/${listSlug}/${item.id}`, { method: 'DELETE', headers: { 'x-undo-token': u.token } })
       if (res.ok) {
         setMarks(omit(marks, item.id))
       } else {
         alert('The undo window has closed for this item.')
       }
-      updateUndo(omit(undo, item.id))
+      updateUndo(omit(undo, `${listSlug}:${item.id}`))
     } finally {
       setBusy(null)
     }
@@ -125,7 +125,10 @@ export default function WishlistView({ title, list, error }: { title: string; li
   }
 
   // This browser marked it and can still undo: show it even while marks are hidden.
-  const mine = (id: string) => Boolean(undo[id]) && Date.now() - undo[id].at < UNDO_MS
+  const mine = (id: string) => {
+    const u = undo[`${listSlug}:${id}`]
+    return Boolean(u) && Date.now() - u.at < UNDO_MS
+  }
 
   const total = list?.sections.reduce((n, s) => n + s.items.length, 0) ?? 0
   const updated =

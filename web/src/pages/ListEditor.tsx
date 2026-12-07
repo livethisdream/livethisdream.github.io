@@ -18,6 +18,7 @@ type EItem = {
   description: string
   host: string | null
   received: boolean
+  noPhoto?: boolean // photo removed on purpose: don't look one up again
 }
 type EList = { title: string; updated?: string; sections: { name: string; items: EItem[] }[] }
 type Status = 'idle' | 'saving' | 'saved' | 'error'
@@ -128,6 +129,26 @@ export default function ListEditor() {
             body: JSON.stringify(next),
           })
           setStatus(r.ok ? 'saved' : 'error')
+          if (r.ok) {
+            // The Worker may have kept or found photos this editor didn't have.
+            const saved = (await r.json()) as EList
+            const photos = new Map(saved.sections.flatMap((x) => x.items).filter((i) => i.image).map((i) => [i.id, i]))
+            setList((cur) => {
+              if (!cur) return cur
+              let changed = false
+              const nextList = structuredClone(cur)
+              for (const sec of nextList.sections)
+                for (const i of sec.items) {
+                  const p = photos.get(i.id)
+                  if (p && !i.image && !i.noPhoto) {
+                    i.image = p.image
+                    i.description ||= p.description
+                    changed = true
+                  }
+                }
+              return changed ? nextList : cur
+            })
+          }
         } catch {
           setStatus('error')
         }
@@ -581,7 +602,7 @@ function Row(props: {
     setPhotoNote('Looking…')
     const p = await fetchPreview(slug, editKey, item.url)
     if (p?.image) {
-      onChange({ image: p.image, description: item.description || p.description })
+      onChange({ image: p.image, noPhoto: false, description: item.description || p.description })
       setPhotoNote('Found one ✓')
     } else {
       setPhotoNote('No photo found. Paste a photo link instead.')
@@ -642,7 +663,7 @@ function Row(props: {
                 if (v === (item.image ?? '')) return
                 const photo = v ? normalizeImage(v) : null
                 if (v && !photo) return alert('That photo link doesn’t look right.')
-                onChange({ image: photo })
+                onChange({ image: photo, noPhoto: !photo })
               }}
             />
           </label>
@@ -653,7 +674,7 @@ function Row(props: {
               </button>
             )}
             {item.image && (
-              <button type="button" className="wle-mini" onClick={() => onChange({ image: null })}>
+              <button type="button" className="wle-mini" onClick={() => onChange({ image: null, noPhoto: true })}>
                 Remove photo
               </button>
             )}

@@ -7,10 +7,14 @@
 //   POST /admin/lists/<name>/setup     X-Admin-Key: create the list (no personal link)
 //   POST /admin/lists/<name>/reset     X-Admin-Key: new personal edit link { key };
 //                                      the old one stops working
+//   GET  /admin/marks?list=<name>      X-Admin-Key: { marks: [{ id, at, legacy }] }
+//   DELETE /admin/marks/<name>/<id>    X-Admin-Key: clear a bought mark (also the
+//                                      older list-less mark for that item)
 // The master key also works as X-Edit-Key on /lists/<name> (see lists.js).
 // Lost it? Delete `adminkey` in the KV namespace and claim again.
 import { json, sha256, rateLimited, clientIp } from './util.js'
 import { allowedSlugs, newKey, isAdmin, cleanName, newListDoc } from './lists.js'
+import { marksFor } from './marks.js'
 
 export async function handleAdmin(req, env, cors, originOk, path) {
   const noStore = { ...cors, 'cache-control': 'no-store' }
@@ -47,6 +51,21 @@ export async function handleAdmin(req, env, cors, originOk, path) {
       })
     }
     return json({ lists }, 200, noStore)
+  }
+
+  if (path === '/admin/marks' && req.method === 'GET') {
+    const list = new URL(req.url).searchParams.get('list') ?? ''
+    if (!allowedSlugs(env).includes(list)) return json({ error: 'not found' }, 404, cors)
+    const marks = Object.entries(await marksFor(env, list)).map(([id, v]) => ({ id, at: v.at, legacy: v.legacy }))
+    return json({ marks }, 200, noStore)
+  }
+  const mm = path.match(/^\/admin\/marks\/([a-z0-9-]{1,32})\/([0-9a-f]{12})$/)
+  if (mm && req.method === 'DELETE') {
+    const [, list, id] = mm
+    if (!allowedSlugs(env).includes(list)) return json({ error: 'not found' }, 404, cors)
+    await env.MARKS.delete(`mark:${list}:${id}`)
+    await env.MARKS.delete(`mark:${id}`)
+    return json({ ok: true }, 200, noStore)
   }
 
   const m = path.match(/^\/admin\/lists\/([a-z0-9-]{1,32})\/(setup|reset)$/)
