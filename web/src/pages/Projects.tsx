@@ -26,8 +26,16 @@ const writeups: Writeup[] = [
     title: 'Phaser Simulator — X-Band Beamforming',
     blurb:
       'The browser dashboard for the ADALM-PHASER 8-element phased array, driven by an in-page ' +
-      'physics simulator: steer the beam, taper the array, and watch the pattern. A CW Doppler ' +
-      'radar demo sits beside it at /phaser/radar/.',
+      'physics simulator: steer the beam, taper the array, and watch the pattern.',
+    date: '2026-11-17',
+  },
+  {
+    to: 'https://livethisdream.github.io/phaser/radar/',
+    external: true,
+    title: 'Phaser Radar Simulator — CW Doppler & FMCW',
+    blurb:
+      'The Phaser kit\'s radar app, run against a simulated scene in the browser: CW Doppler and ' +
+      'FMCW modes, range-Doppler maps, and moving targets, processed the same way as on the hardware.',
     date: '2026-11-17',
   },
   {
