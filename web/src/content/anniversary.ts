@@ -25,6 +25,7 @@ export const MOMENTS: Moment[] = [
   { year: 'Great Wall of China · 2016', caption: 'Visited some cool places together!', src: '/anniversary/great-wall.jpg', tall: true },
   { year: 'April 2005', caption: 'So many incredible adventures!', src: '/anniversary/adventures.jpg' },
   { year: 'Nights in', caption: 'Got dressed for no reason except because we could. Binge watched 24 before binge watching was a thing.', src: '/anniversary/dressed-up.jpg' },
+  { year: 'Becoming a family', caption: 'Built a family and looked like rock stars doing it.', src: '/anniversary/family.jpg' },
   { year: 'The early days', caption: "Look at those kids. They have no idea what a life they're building.", src: '/anniversary/those-kids.jpg' },
 ]
 
