@@ -29,6 +29,7 @@ export const MOMENTS: Moment[] = [
   { year: 'Becoming a family', caption: 'Built a family and looked like rock stars doing it.', src: '/anniversary/family.jpg' },
   { year: 'Family photos', caption: 'Not everything went perfectly...but it was great anyway!', src: '/anniversary/family-steps.jpg' },
   { year: 'Cover shoot', caption: 'I mean, we could be on the cover of a magazine', src: '/anniversary/magazine.jpg', tall: true },
+  { year: 'Slowing down', caption: 'I absolutely love relaxing with you!', src: '/anniversary/relaxing.jpg' },
   { year: 'You', caption: 'Look at how you shine.', src: '/anniversary/shine.jpg', tall: true },
   { year: 'The early days', caption: "Look at those kids. They have no idea what a life they're building.", src: '/anniversary/those-kids.jpg' },
 ]
