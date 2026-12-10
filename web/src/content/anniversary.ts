@@ -20,6 +20,7 @@ export const MOMENTS: Moment[] = [
   { year: 'The beach', caption: 'And how I would love to take you back to the beach', src: '/anniversary/beach.jpg' },
   { year: 'Always', caption: "The pictures weren't always high def, but our love was", src: '/anniversary/high-def.jpg' },
   { year: 'Date night', caption: 'We had a lot of great dates', src: '/anniversary/date-night.jpg' },
+  { year: "Andrea's wedding", caption: 'And we saw some other friends get married too', src: '/anniversary/friends-wedding.jpg' },
 ]
 
 // Add reasons here; the section stays hidden while this is empty.
