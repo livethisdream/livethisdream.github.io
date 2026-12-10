@@ -127,7 +127,7 @@ function Timeline() {
   const solo = moments.length === 1
   return (
     <section className="anv-section">
-      <h2 className="anv-h2 anv-reveal">{solo ? 'Where forever started' : 'Our story so far'}</h2>
+      <h2 className="anv-h2 anv-reveal">{solo ? 'Where forever started' : 'How forever started'}</h2>
       <ol className={`anv-timeline ${solo ? 'solo' : ''}`}>
         {moments.map((m, i) => (
           <li key={i} className={`anv-moment anv-reveal ${solo ? 'solo' : i % 2 ? 'right' : 'left'}`}>

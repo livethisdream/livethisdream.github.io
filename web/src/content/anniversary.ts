@@ -16,6 +16,7 @@ export type Moment = { year: string; caption: string; src?: string }
 
 export const MOMENTS: Moment[] = [
   { year: 'March 2004', caption: 'When I knew we were starting forever', src: '/anniversary/2004-forever.jpg' },
+  { year: 'December 10, 2005', caption: "Then I couldn't wait to put a ring on it", src: '/anniversary/2005-wedding.jpg' },
 ]
 
 // Add reasons here; the section stays hidden while this is empty.
