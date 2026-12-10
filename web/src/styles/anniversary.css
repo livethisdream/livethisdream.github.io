@@ -249,6 +249,15 @@
   .anv-moment.left.anv-reveal, .anv-moment.right.anv-reveal { transform: translateY(30px); }
 }
 
+.anv-timeline.solo::before { display: none; }
+.anv-moment.solo { width: 100%; max-width: 560px; margin: 0 auto; padding: 1rem 0; }
+.anv-moment.solo::after { display: none; }
+.anv-moment.solo figure { transform: rotate(-1.5deg); }
+.anv-moment.solo figcaption { font-size: 1.6rem; }
+@media (max-width: 640px) {
+  .anv-moment.solo { padding: 1rem 0; }
+}
+
 /* ---------- Reasons ---------- */
 .anv-reasons { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
 .anv-flip {

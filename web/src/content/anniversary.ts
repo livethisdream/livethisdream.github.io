@@ -15,19 +15,8 @@ export const SIGNOFF = 'IBATTHY TDDUP'
 export type Moment = { year: string; caption: string; src?: string }
 
 export const MOMENTS: Moment[] = [
-  { year: '2005', caption: 'The day it all started' },
-  { year: '', caption: 'Photo coming soon' },
-  { year: '', caption: 'Photo coming soon' },
-  { year: '', caption: 'Photo coming soon' },
-  { year: '', caption: 'Photo coming soon' },
-  { year: '2026', caption: 'Still choosing you' },
+  { year: 'March 2004', caption: 'When I knew we were starting forever', src: '/anniversary/2004-forever.jpg' },
 ]
 
-export const REASONS: string[] = [
-  'Reason coming soon',
-  'Reason coming soon',
-  'Reason coming soon',
-  'Reason coming soon',
-  'Reason coming soon',
-  'Reason coming soon',
-]
+// Add reasons here; the section stays hidden while this is empty.
+export const REASONS: string[] = []

@@ -122,12 +122,15 @@ function Hearts() {
 }
 
 function Timeline() {
+  const moments = MOMENTS.filter((m) => m.src)
+  if (!moments.length) return null
+  const solo = moments.length === 1
   return (
     <section className="anv-section">
-      <h2 className="anv-h2 anv-reveal">Our story so far</h2>
-      <ol className="anv-timeline">
-        {MOMENTS.map((m, i) => (
-          <li key={i} className={`anv-moment anv-reveal ${i % 2 ? 'right' : 'left'}`}>
+      <h2 className="anv-h2 anv-reveal">{solo ? 'Where forever started' : 'Our story so far'}</h2>
+      <ol className={`anv-timeline ${solo ? 'solo' : ''}`}>
+        {moments.map((m, i) => (
+          <li key={i} className={`anv-moment anv-reveal ${solo ? 'solo' : i % 2 ? 'right' : 'left'}`}>
             <figure>
               {m.src ? (
                 <img src={m.src} alt={m.caption} loading="lazy" />
@@ -155,6 +158,7 @@ function Reasons() {
       else n.add(i)
       return n
     })
+  if (!REASONS.length) return null
   return (
     <section className="anv-section">
       <h2 className="anv-h2 anv-reveal">Reasons I love you</h2>
