@@ -28,6 +28,7 @@ export const MOMENTS: Moment[] = [
   { year: 'The great outdoors · 2018', caption: 'Made some good memories exploring the great outdoors', src: '/anniversary/outdoors.jpg' },
   { year: 'N2B · 2019', caption: 'One of my favorites of us at N2B. So close to the front row!', src: '/anniversary/n2b.jpg' },
   { year: 'Showtime · 2024', caption: 'Saw some incredible shows', src: '/anniversary/shows.jpg' },
+  { year: 'The beard experiment · 2025', caption: 'And you stuck with me through the beard experiment', src: '/anniversary/beard.jpg' },
   { year: 'Nights in', caption: 'Got dressed for no reason except because we could. Binge watched 24 before binge watching was a thing.', src: '/anniversary/dressed-up.jpg' },
   { year: 'Becoming a family', caption: 'Built a family and looked like rock stars doing it.', src: '/anniversary/family.jpg' },
   { year: 'Family photos', caption: 'Not everything went perfectly...but it was great anyway!', src: '/anniversary/family-steps.jpg' },
