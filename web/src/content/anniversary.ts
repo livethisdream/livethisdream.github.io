@@ -23,6 +23,7 @@ export const MOMENTS: Moment[] = [
   { year: 'Date night', caption: 'We had a lot of great dates', src: '/anniversary/date-night.jpg' },
   { year: "Andrea's wedding", caption: 'And we saw some other friends get married too', src: '/anniversary/friends-wedding.jpg' },
   { year: 'Great Wall of China · 2016', caption: 'Visited some cool places together!', src: '/anniversary/great-wall.jpg', tall: true },
+  { year: 'Nights in', caption: 'Got dressed for no reason except because we could. Binge watched 24 before binge watching was a thing.', src: '/anniversary/dressed-up.jpg' },
   { year: 'The early days', caption: "Look at those kids. They have no idea what a life they're building.", src: '/anniversary/those-kids.jpg' },
 ]
 
