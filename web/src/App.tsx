@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout'
 import Home from './pages/Home'
@@ -12,6 +13,8 @@ import ListEditor from './pages/ListEditor'
 import QR from './pages/QR'
 import NotFound from './pages/NotFound'
 import GRCon25CTF from './pages/writeups/GRCon25CTF'
+
+const Anniversary = lazy(() => import('./pages/Anniversary'))
 
 export default function App() {
   return (
@@ -31,6 +34,8 @@ export default function App() {
         <Route path="wishlist/:slug/edit" element={<ListEditor />} />
         <Route path="qr" element={<QR />} />
       </Route>
+      {/* Unlisted, full-bleed: not linked anywhere on the site. */}
+      <Route path="kristi-21" element={<Suspense fallback={null}><Anniversary /></Suspense>} />
       {/* Outside Layout: the waterfall is full-bleed, no header or footer. */}
       <Route path="*" element={<NotFound />} />
     </Routes>
