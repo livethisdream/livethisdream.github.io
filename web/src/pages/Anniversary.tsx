@@ -133,7 +133,7 @@ function Timeline() {
           <li key={i} className={`anv-moment anv-reveal ${solo ? 'solo' : i % 2 ? 'right' : 'left'}`}>
             <figure>
               {m.src ? (
-                <img src={m.src} alt={m.caption} loading="lazy" />
+                <img src={m.src} alt={m.caption} loading="lazy" className={m.tall ? 'tall' : undefined} />
               ) : (
                 <div className="anv-ph">♥</div>
               )}

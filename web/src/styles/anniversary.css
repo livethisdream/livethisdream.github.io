@@ -227,6 +227,7 @@
 .anv-moment.right figure { transform: rotate(1.5deg); }
 .anv-moment figure:hover { transform: rotate(0) scale(1.03); }
 .anv-moment img, .anv-ph { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 3px; display: block; }
+.anv-moment img.tall { aspect-ratio: 3 / 4; }
 .anv-ph {
   display: grid;
   place-items: center;

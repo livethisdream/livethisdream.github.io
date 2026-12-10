@@ -12,7 +12,8 @@ export const MESSAGE = [
 ]
 export const SIGNOFF = 'IBATTHY TDDUP'
 
-export type Moment = { year: string; caption: string; src?: string }
+// tall: portrait photo (3:4) instead of the default 4:3
+export type Moment = { year: string; caption: string; src?: string; tall?: boolean }
 
 export const MOMENTS: Moment[] = [
   { year: 'March 2004', caption: 'When I knew we were starting forever', src: '/anniversary/2004-forever.jpg' },
@@ -21,6 +22,7 @@ export const MOMENTS: Moment[] = [
   { year: 'Always', caption: "The pictures weren't always high def, but our love was", src: '/anniversary/high-def.jpg' },
   { year: 'Date night', caption: 'We had a lot of great dates', src: '/anniversary/date-night.jpg' },
   { year: "Andrea's wedding", caption: 'And we saw some other friends get married too', src: '/anniversary/friends-wedding.jpg' },
+  { year: 'Great Wall of China · 2016', caption: 'Visited some cool places together!', src: '/anniversary/great-wall.jpg', tall: true },
 ]
 
 // Add reasons here; the section stays hidden while this is empty.
