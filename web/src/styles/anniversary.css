@@ -260,12 +260,12 @@
 }
 
 /* ---------- Reasons ---------- */
-.anv-reasons { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
+.anv-reasons { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .8rem; }
 .anv-flip {
   background: none;
   border: 0;
   padding: 0;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 3 / 4;
   perspective: 900px;
   cursor: pointer;
   font: inherit;
@@ -300,10 +300,18 @@
   background: #fff;
   transform: rotateY(180deg);
   font-family: 'Dancing Script', cursive;
-  font-size: 1.3rem;
-  line-height: 1.3;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  padding: .8rem .9rem;
   color: var(--ink);
   border: 2px solid var(--blush);
+}
+
+.anv-flip.anv-last { grid-column: 1 / -1; justify-self: center; width: min(100%, 260px); }
+.anv-flip.anv-last .anv-front { background: linear-gradient(145deg, var(--gold), #e2bd6e); }
+@media (min-width: 700px) {
+  .anv-reasons { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .anv-back { font-size: 1.25rem; }
 }
 
 /* ---------- End ---------- */

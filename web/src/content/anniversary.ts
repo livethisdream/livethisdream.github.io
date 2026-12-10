@@ -44,4 +44,26 @@ export const MOMENTS: Moment[] = [
 ]
 
 // Add reasons here; the section stays hidden while this is empty.
-export const REASONS: string[] = []
+export const REASONS: string[] = [
+  "I love that you put Jesus first in our family.",
+  "I love how wise you are in parenting our children. They hit the jackpot and don't even know the half of it.",
+  "I love that you are such an amazing teacher. Our homeschooling journey has been perfect for our family, and you made it happen.",
+  "I love that you put up with my spontaneity.",
+  "I love that you have stuck with me in spite of my shortcomings and grumpiness.",
+  "I love reflecting on all the years we've spent together.",
+  "I love that you support me, even when you don't always agree with me.",
+  "I love that you are willing to challenge me when I'm wrong or not seeing the full picture.",
+  "I absolutely love seeing the relationship you have with our kids. They adore you and look up to you so much.",
+  "I think you're still hottt. 🔥",
+  "I love that you trust me with our finances and long-term planning.",
+  "I love how patient you are with me when we work on projects around the house.",
+  "I love watching you flourish teaching at Trace and in Challenge A.",
+  "I love going on vacation with just you.",
+  "I have loved moving into our new house and making it our home together.",
+  "I love being home and seeing you randomly throughout the day.",
+  "I love that you still choose me every day.",
+  "I love planning our future together and thinking about what could be.",
+  "I love going to concerts together, but also just coffee dates.",
+  "I love that you put up with my nerdiness and my tendency to get lost in it.",
+  "I love that you listen when I have something I want to talk about.",
+]

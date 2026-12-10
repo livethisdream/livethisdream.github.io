@@ -167,7 +167,7 @@ function Reasons() {
         {REASONS.map((r, i) => (
           <button
             key={i}
-            className={`anv-flip anv-reveal ${flipped.has(i) ? 'is-flipped' : ''}`}
+            className={`anv-flip anv-reveal ${i === REASONS.length - 1 ? 'anv-last' : ''} ${flipped.has(i) ? 'is-flipped' : ''}`}
             onClick={() => toggle(i)}
             aria-label={flipped.has(i) ? r : `Reason ${i + 1}`}
           >
