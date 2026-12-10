@@ -192,7 +192,7 @@ function Confetti({ burst }: { burst: number }) {
     c.width = innerWidth * dpr
     c.height = innerHeight * dpr
     ctx.scale(dpr, dpr)
-    const colors = ['#c2185b', '#e57399', '#f4b6c2', '#d4a24c', '#ffffff']
+    const colors = ['#2e7d4f', '#7bb38f', '#c6e0cc', '#d4a24c', '#ffffff']
     const parts = Array.from({ length: 160 }, () => ({
       x: innerWidth / 2,
       y: innerHeight * 0.75,
@@ -278,7 +278,7 @@ export default function Anniversary() {
         >
           <div className="anv-flap" />
           <div className="anv-letter">
-            <p className="anv-dear">{HER_NAME},</p>
+            <p className="anv-dear">{HER_NAME.charAt(0).toUpperCase() + HER_NAME.slice(1)},</p>
             {MESSAGE.map((p, i) => (
               <p key={i}>{p}</p>
             ))}

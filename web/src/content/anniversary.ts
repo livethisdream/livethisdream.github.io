@@ -2,7 +2,7 @@
 // Photos live in web/public/anniversary/. Leave `src` empty to show a placeholder tile.
 
 export const WEDDING = new Date(2005, 11, 10) // Dec 10, 2005, local time
-export const HER_NAME = 'Kristi'
+export const HER_NAME = 'sweet girl'
 export const FROM = 'Neil'
 
 export const MESSAGE = [
