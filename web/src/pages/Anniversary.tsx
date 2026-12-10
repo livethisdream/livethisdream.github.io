@@ -196,7 +196,7 @@ function Confetti({ burst }: { burst: number }) {
     c.width = innerWidth * dpr
     c.height = innerHeight * dpr
     ctx.scale(dpr, dpr)
-    const colors = ['#2e7d4f', '#7bb38f', '#c6e0cc', '#d4a24c', '#ffffff']
+    const colors = ['#5f7d5b', '#a9bfa2', '#d9e2d3', '#b08d57', '#f5f1e8']
     const parts = Array.from({ length: 160 }, () => ({
       x: innerWidth / 2,
       y: innerHeight * 0.75,

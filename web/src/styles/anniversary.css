@@ -1,14 +1,14 @@
 /* Unlisted anniversary page — self-contained, warm palette (greens + gold). */
 
 .anv {
-  --rose: #2e7d4f;
-  --rose-soft: #7bb38f;
-  --blush: #eaf4ec;
-  --cream: #fbfdf8;
-  --gold: #c9973f;
-  --ink: #263a2e;
+  --rose: #5f7d5b;
+  --rose-soft: #a9bfa2;
+  --blush: #e9e4d6;
+  --cream: #f5f1e8;
+  --gold: #b08d57;
+  --ink: #2f3a2e;
   min-height: 100vh;
-  background: linear-gradient(180deg, var(--blush) 0%, var(--cream) 40%, var(--blush) 100%);
+  background: linear-gradient(180deg, var(--cream) 0%, #faf7f0 40%, var(--blush) 100%);
   color: var(--ink);
   font-family: 'Playfair Display', Georgia, serif;
   overflow-x: hidden;
@@ -98,7 +98,7 @@
   font-weight: 700;
   margin: 0 0 1.5rem;
 }
-.anv-sub { color: #5c7363; font-style: italic; margin: 0.5rem 0 1.5rem; }
+.anv-sub { color: #6b6f62; font-style: italic; margin: 0.5rem 0 1.5rem; }
 
 .anv-reveal { opacity: 0; transform: translateY(30px); transition: opacity .9s ease, transform .9s ease; }
 .anv-reveal[data-in] { opacity: 1; transform: none; }
@@ -118,7 +118,7 @@
 .anv-pocket {
   bottom: 0;
   height: 220px;
-  background: linear-gradient(160deg, #cfe5d4, #a3cbae);
+  background: linear-gradient(160deg, #d9e2d3, #b4c6ad);
   border-radius: 0 0 14px 14px;
   clip-path: polygon(0 0, 50% 45%, 100% 0, 100% 100%, 0 100%);
   display: flex;
@@ -129,14 +129,14 @@
   font-family: 'Dancing Script', cursive;
   font-size: 1.6rem;
   z-index: 3;
-  box-shadow: 0 18px 40px rgba(46, 125, 79, .18);
+  box-shadow: 0 18px 40px rgba(95, 125, 91, .18);
   transition: transform 1s ease .3s, opacity 1s ease .3s;
 }
 .anv-envelope:not(.is-open) .anv-pocket span { animation: anv-pulse 1.8s ease-in-out infinite; }
 .anv-flap {
   bottom: 120px;
   height: 180px;
-  background: linear-gradient(200deg, #bcdcc4, #86b994);
+  background: linear-gradient(200deg, #c7d5c0, #94ad8e);
   clip-path: polygon(0 100%, 50% 10%, 100% 100%);
   transform-origin: bottom;
   transform: rotateX(180deg);
@@ -149,7 +149,7 @@
   position: relative;
   z-index: 2;
   margin: 0 18px;
-  background: #fff;
+  background: #fffdf8;
   border-radius: 10px;
   padding: 2rem 1.6rem 2.2rem;
   text-align: left;
@@ -176,16 +176,16 @@
 /* ---------- Counter ---------- */
 .anv-counter { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
 .anv-cell {
-  background: #fff;
+  background: #fffdf8;
   border-radius: 14px;
   min-width: 92px;
   padding: 1rem .6rem;
-  box-shadow: 0 8px 24px rgba(46, 125, 79, .10);
+  box-shadow: 0 8px 24px rgba(95, 125, 91, .10);
   display: flex;
   flex-direction: column;
 }
 .anv-num { font-size: 2.4rem; font-weight: 800; color: var(--rose); font-variant-numeric: tabular-nums; }
-.anv-label { font-size: .75rem; letter-spacing: .15em; text-transform: uppercase; color: #6b8272; }
+.anv-label { font-size: .75rem; letter-spacing: .15em; text-transform: uppercase; color: #7d8273; }
 
 /* ---------- Timeline ---------- */
 .anv-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
@@ -217,7 +217,7 @@
 .anv-moment.anv-reveal[data-in] { transform: none; }
 .anv-moment figure {
   margin: 0;
-  background: #fff;
+  background: #fffdf8;
   padding: .6rem .6rem 1rem;
   border-radius: 6px;
   box-shadow: 0 10px 28px rgba(38, 58, 46, .14);
@@ -231,7 +231,7 @@
 .anv-ph {
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #e1efe3, #c6e0cc);
+  background: linear-gradient(135deg, #e6e9dc, #cdd8c6);
   color: #fff;
   font-size: 3rem;
 }
@@ -288,7 +288,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  box-shadow: 0 8px 22px rgba(46, 125, 79, .14);
+  box-shadow: 0 8px 22px rgba(95, 125, 91, .14);
   transition: transform .7s cubic-bezier(.3,1.3,.5,1);
 }
 .anv-flip.is-flipped .anv-front { transform: rotateY(180deg); }
@@ -297,7 +297,7 @@
 .anv-front::before { content: '♥'; position: absolute; top: .6rem; left: .8rem; opacity: .6; }
 .anv-big { font-size: 3rem; font-weight: 800; }
 .anv-back {
-  background: #fff;
+  background: #fffdf8;
   transform: rotateY(180deg);
   font-family: 'Dancing Script', cursive;
   font-size: 1.12rem;
@@ -308,7 +308,8 @@
 }
 
 .anv-flip.anv-last { grid-column: 1 / -1; justify-self: center; width: min(100%, 260px); }
-.anv-flip.anv-last .anv-front { background: linear-gradient(145deg, var(--gold), #e2bd6e); }
+/* palette: sage & cream */
+.anv-flip.anv-last .anv-front { background: linear-gradient(145deg, var(--gold), #cfb07e); }
 @media (min-width: 700px) {
   .anv-reasons { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .anv-back { font-size: 1.25rem; }
@@ -325,7 +326,7 @@
   padding: .9rem 2rem;
   font: 600 1.1rem 'Playfair Display', serif;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(46, 125, 79, .3);
+  box-shadow: 0 10px 24px rgba(95, 125, 91, .3);
   transition: transform .2s ease;
 }
 .anv-btn:hover { transform: translateY(-2px) scale(1.04); }
