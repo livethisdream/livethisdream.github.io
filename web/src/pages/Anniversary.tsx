@@ -13,7 +13,7 @@ function useNoIndex(title: string) {
     const font = document.createElement('link')
     font.rel = 'stylesheet'
     font.href =
-      'https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,500&display=swap'
+      'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,800;1,400&display=swap'
     document.head.appendChild(font)
     return () => {
       document.title = prevTitle
