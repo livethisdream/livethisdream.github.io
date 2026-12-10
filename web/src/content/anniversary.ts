@@ -26,6 +26,7 @@ export const MOMENTS: Moment[] = [
   { year: 'April 2005', caption: 'So many incredible adventures!', src: '/anniversary/adventures.jpg' },
   { year: 'Road trips · 2017', caption: 'Took some road trips - I love our road trips together!', src: '/anniversary/road-trip.jpg' },
   { year: 'The great outdoors · 2018', caption: 'Made some good memories exploring the great outdoors', src: '/anniversary/outdoors.jpg' },
+  { year: 'N2B · 2019', caption: 'One of my favorites of us at N2B. So close to the front row!', src: '/anniversary/n2b.jpg' },
   { year: 'Showtime · 2024', caption: 'Saw some incredible shows', src: '/anniversary/shows.jpg' },
   { year: 'Nights in', caption: 'Got dressed for no reason except because we could. Binge watched 24 before binge watching was a thing.', src: '/anniversary/dressed-up.jpg' },
   { year: 'Becoming a family', caption: 'Built a family and looked like rock stars doing it.', src: '/anniversary/family.jpg' },
