@@ -5,6 +5,7 @@ import { handleMarks, pruneMarks } from './marks.js'
 import { handleLists, allowedSlugs } from './lists.js'
 import { backfillList } from './backfill.js'
 import { handleAdmin } from './admin.js'
+import { handleEdit } from './access.js'
 
 export default {
   async fetch(req, env, ctx) {
@@ -19,8 +20,11 @@ export default {
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
 
-    const { pathname } = new URL(req.url)
+    let { pathname } = new URL(req.url)
+    // On wishlist.neilandkristi.net the Worker answers at /api/* (a zone route).
+    if (pathname === '/api' || pathname.startsWith('/api/')) pathname = pathname.slice(4) || '/'
     try {
+      if (pathname.startsWith('/edit/')) return await handleEdit(req, env, cors, originOk, pathname.slice(5), ctx)
       if (pathname === '/marks' || pathname.startsWith('/marks/')) return await handleMarks(req, env, cors, originOk, pathname)
       if (pathname.startsWith('/lists/')) return await handleLists(req, env, cors, originOk, pathname, ctx)
       if (pathname === '/admin' || pathname.startsWith('/admin/')) return await handleAdmin(req, env, cors, originOk, pathname)
