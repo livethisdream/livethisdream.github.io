@@ -12,14 +12,17 @@
 //                                      older list-less mark for that item)
 //   GET  /admin/history[?list=<name>]  X-Admin-Key: { entries: [...] } newest first
 //   DELETE /admin/history?key=<key>    X-Admin-Key: remove one history entry
+//   GET/PUT /admin/editors             X-Admin-Key: who may sign in (access.js)
 // The master key also works as X-Edit-Key on /lists/<name> (see lists.js).
 // Lost it? Delete `adminkey` in the KV namespace and claim again.
 import { json, sha256, rateLimited, clientIp } from './util.js'
 import { allowedSlugs, newKey, isAdmin, cleanName, newListDoc } from './lists.js'
 import { marksFor } from './marks.js'
 import { listHistory } from './history.js'
+import { readEditors, sanitizeEditors, loginConfigured } from './access.js'
 
-export async function handleAdmin(req, env, cors, originOk, path) {
+// trusted: the caller already verified a signed-in owner (access.js).
+export async function handleAdmin(req, env, cors, originOk, path, { trusted = false } = {}) {
   const noStore = { ...cors, 'cache-control': 'no-store' }
 
   if (path === '/admin' && req.method === 'GET') {
@@ -28,7 +31,7 @@ export async function handleAdmin(req, env, cors, originOk, path) {
 
   if (!originOk) return json({ error: 'forbidden' }, 403, cors)
 
-  if (path === '/admin/claim' && req.method === 'POST') {
+  if (path === '/admin/claim' && req.method === 'POST' && !trusted) {
     if (await rateLimited(env, 'claim', clientIp(req), 5)) return json({ error: 'slow down' }, 429, cors)
     if (await env.MARKS.get('adminkey')) return json({ error: 'already set up' }, 409, cors)
     const key = newKey()
@@ -37,7 +40,19 @@ export async function handleAdmin(req, env, cors, originOk, path) {
   }
 
   const key = req.headers.get('x-admin-key') ?? ''
-  if (!(await isAdmin(env, key))) return json({ error: 'wrong master link' }, 403, cors)
+  if (!trusted && !(await isAdmin(env, key))) return json({ error: 'wrong master link' }, 403, cors)
+
+  // Who may sign in and edit what (emails stay in KV, never in the repo).
+  if (path === '/admin/editors') {
+    if (req.method === 'GET') return json({ ...(await readEditors(env)), loginReady: loginConfigured(env) }, 200, noStore)
+    if (req.method === 'PUT') {
+      const body = await req.json().catch(() => null)
+      if (!body) return json({ error: 'bad body' }, 400, cors)
+      const ed = sanitizeEditors(env, body)
+      await env.MARKS.put('editors', JSON.stringify(ed))
+      return json({ ...ed, loginReady: loginConfigured(env) }, 200, noStore)
+    }
+  }
 
   if (path === '/admin/lists' && req.method === 'GET') {
     const lists = []

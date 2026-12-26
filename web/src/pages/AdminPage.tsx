@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { API, LISTS, ownerName, readAdminKey, saveAdminKey } from '../lib/wishlist'
+import { API, LISTS, LOGIN, apiFetch, loginHost, ownerName, readAdminKey, saveAdminKey, signOutUrl, whoAmI, type Me } from '../lib/wishlist'
 import '../styles/wishlist.css'
 
 /*
@@ -10,7 +10,7 @@ import '../styles/wishlist.css'
  */
 
 type Row = { slug: string; setUp: boolean; title: string | null; count: number; updated: string | null; personalLink: boolean }
-type State = 'loading' | 'claim' | 'nokey' | 'badkey' | 'ready' | 'error'
+type State = 'loading' | 'claim' | 'nokey' | 'badkey' | 'signin' | 'ready' | 'error'
 
 function readKey(): string | null {
   const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('key')
@@ -26,7 +26,20 @@ const fmt = (iso: string | null) =>
 
 export default function AdminPage() {
   const [key, setKey] = useState<string | null>(() => readKey())
+  const [me, setMe] = useState<Me | null>(null)
+  const [meChecked, setMeChecked] = useState(!loginHost())
   const [state, setState] = useState<State>('loading')
+
+  // On the self-hosted site an owner signed in by email needs no master link.
+  useEffect(() => {
+    if (!loginHost()) return
+    const linkInUrl = new URLSearchParams(window.location.hash.slice(1)).has('key')
+    whoAmI().then((m) => {
+      setMe(m)
+      if (m?.owner && !linkInUrl) setKey(LOGIN)
+      setMeChecked(true)
+    })
+  }, [])
   const [rows, setRows] = useState<Row[]>([])
   const [justClaimed, setJustClaimed] = useState(false)
   const [issued, setIssued] = useState<Record<string, string>>({})
@@ -36,19 +49,21 @@ export default function AdminPage() {
 
   const load = useCallback(async () => {
     if (!API) return setState('error')
+    if (!meChecked) return
     if (!key) {
       const r = await fetch(`${API}/admin`).catch(() => null)
       if (!r?.ok) return setState('error')
       const { claimed } = (await r.json()) as { claimed: boolean }
       return setState(claimed ? 'nokey' : 'claim')
     }
-    const r = await fetch(`${API}/admin/lists`, { headers: { 'x-admin-key': key } }).catch(() => null)
+    const r = await apiFetch('/admin/lists', key).catch(() => null)
     if (!r) return setState('error')
+    if (key === LOGIN && (r.status === 401 || r.type === 'opaqueredirect')) return setState('signin')
     if (r.status === 403) return setState('badkey')
     if (!r.ok) return setState('error')
     setRows(((await r.json()) as { lists: Row[] }).lists)
     setState('ready')
-  }, [key])
+  }, [key, meChecked])
 
   useEffect(() => {
     load()
@@ -76,9 +91,9 @@ export default function AdminPage() {
     }
     setBusy(slug)
     try {
-      const r = await fetch(`${API}/admin/lists/${slug}/${action}`, {
+      const r = await apiFetch(`/admin/lists/${slug}/${action}`, key, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-admin-key': key },
+        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: ownerName(slug) }),
       })
       if (!r.ok) return alert('Something went wrong. Please try again.')
@@ -92,7 +107,9 @@ export default function AdminPage() {
     }
   }
 
-  const masterUrl = key ? `${window.location.origin}/wishlist/admin#key=${key}` : ''
+  // The master link (if this browser has it), even while signed in by email.
+  const master = key && key !== LOGIN ? key : readAdminKey()
+  const masterUrl = master ? `${window.location.origin}/wishlist/admin#key=${master}` : ''
 
   if (state === 'loading') return <article className="article wl"><p className="wl-loading">Loading…</p></article>
   if (state !== 'ready')
@@ -107,11 +124,22 @@ export default function AdminPage() {
             </button>
           </>
         ) : (
-          <p>
-            {state === 'error'
-              ? 'Could not reach the wishlist server. Please try again.'
-              : 'This page needs your master link. Open the link you bookmarked when you set it up.'}
-          </p>
+          <>
+            <p>
+              {state === 'error'
+                ? 'Could not reach the wishlist server. Please try again.'
+                : state === 'signin'
+                  ? 'Your sign-in expired.'
+                  : me
+                    ? `You’re signed in as ${me.email}, which isn’t an owner. Open your master link instead.`
+                    : 'This page needs your master link. Open the link you bookmarked when you set it up.'}
+            </p>
+            {state === 'signin' && (
+              <button type="button" className="wl-btn wle-big" onClick={() => window.location.reload()}>
+                Sign in again
+              </button>
+            )}
+          </>
         )}
       </article>
     )
@@ -124,10 +152,15 @@ export default function AdminPage() {
             ← All wishlists
           </Link>
           <h1>Manage wishlists</h1>
+          {key === LOGIN && me && (
+            <p className="wl-meta">
+              Signed in as {me.email} · <a href={signOutUrl()}>Sign out</a>
+            </p>
+          )}
         </div>
         <div className="wle-head-links">
-          {/* Only a browser that already holds the master link gets here. */}
-          <CopyButton text={masterUrl} label="Copy master link" />
+          {/* Only a browser that already holds the master link sees it. */}
+          {masterUrl && <CopyButton text={masterUrl} label="Copy master link" />}
         </div>
       </header>
 
@@ -199,6 +232,8 @@ export default function AdminPage() {
           )
         })}
       </ul>
+      <Logins adminKey={key ?? ''} />
+
       <History adminKey={key ?? ''} />
 
       <p className="wle-empty">
@@ -238,11 +273,7 @@ function MarksPanel({ slug, adminKey, name }: { slug: string; adminKey: string; 
 
   const load = useCallback(async () => {
     if (!API) return
-    const headers = { 'x-admin-key': adminKey }
-    const [mr, lr] = await Promise.all([
-      fetch(`${API}/admin/marks?list=${slug}`, { headers }),
-      fetch(`${API}/lists/${slug}`, { headers: { 'x-edit-key': adminKey } }),
-    ])
+    const [mr, lr] = await Promise.all([apiFetch(`/admin/marks?list=${slug}`, adminKey), apiFetch(`/lists/${slug}`, adminKey)])
     if (!mr.ok || !lr.ok) return setMarks([])
     const { marks: raw } = (await mr.json()) as { marks: Omit<M, 'title'>[] }
     const doc = (await lr.json()) as { sections: { items: { id: string; title: string }[] }[] }
@@ -259,7 +290,7 @@ function MarksPanel({ slug, adminKey, name }: { slug: string; adminKey: string; 
       ? `Clear the bought mark on "${m.title}"? This older mark also shows on any other list with the same item, so it clears there too.`
       : `Clear the bought mark on "${m.title}"?`
     if (!API || !confirm(warn)) return
-    await fetch(`${API}/admin/marks/${slug}/${m.id}`, { method: 'DELETE', headers: { 'x-admin-key': adminKey } })
+    await apiFetch(`/admin/marks/${slug}/${m.id}`, adminKey, { method: 'DELETE' })
     load()
   }
 
@@ -304,7 +335,7 @@ function History({ adminKey }: { adminKey: string }) {
 
   const load = useCallback(async () => {
     if (!API) return
-    const r = await fetch(`${API}/admin/history`, { headers: { 'x-admin-key': adminKey } })
+    const r = await apiFetch('/admin/history', adminKey)
     setEntries(r.ok ? ((await r.json()) as { entries: E[] }).entries : [])
   }, [adminKey])
 
@@ -314,7 +345,7 @@ function History({ adminKey }: { adminKey: string }) {
 
   async function remove(e: E) {
     if (!API || !confirm(`Remove "${e.title}" from the history?`)) return
-    await fetch(`${API}/admin/history?key=${encodeURIComponent(e.key)}`, { method: 'DELETE', headers: { 'x-admin-key': adminKey } })
+    await apiFetch(`/admin/history?key=${encodeURIComponent(e.key)}`, adminKey, { method: 'DELETE' })
     load()
   }
 
@@ -391,5 +422,82 @@ function HistThumb({ image, title }: { image: string | null; title: string }) {
         <span>{title.charAt(0).toUpperCase()}</span>
       )}
     </span>
+  )
+}
+
+// Who can sign in by email on the self-hosted site, and what they can edit.
+// Saved in the Worker (never in the repo). The same emails go in the
+// Cloudflare Access policy, which handles the actual sign-in.
+function Logins({ adminKey }: { adminKey: string }) {
+  type Ed = { owners: string[]; lists: Record<string, string[]>; loginReady: boolean }
+  const [ed, setEd] = useState<Ed | null>(null)
+  const [owners, setOwners] = useState('')
+  const [lists, setLists] = useState<Record<string, string>>({})
+  const [saved, setSaved] = useState('')
+  const slugs = LISTS.filter((l) => l.source === 'web').map((l) => l.slug)
+
+  useEffect(() => {
+    apiFetch('/admin/editors', adminKey)
+      .then(async (r) => {
+        if (!r.ok) return
+        const d = (await r.json()) as Ed
+        setEd(d)
+        setOwners(d.owners.join(', '))
+        setLists(Object.fromEntries(slugs.map((s) => [s, (d.lists[s] ?? []).join(', ')])))
+      })
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminKey])
+
+  async function save() {
+    setSaved('Saving…')
+    const r = await apiFetch('/admin/editors', adminKey, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ owners, lists }),
+    })
+    if (!r.ok) return setSaved('Couldn’t save. Try again.')
+    const d = (await r.json()) as Ed
+    setEd(d)
+    setOwners(d.owners.join(', '))
+    setLists(Object.fromEntries(slugs.map((s) => [s, (d.lists[s] ?? []).join(', ')])))
+    setSaved('Saved ✓')
+    setTimeout(() => setSaved(''), 2500)
+  }
+
+  if (!ed) return null
+  return (
+    <section className="wl-section wla-logins">
+      <h2 className="wl-section-title">Logins</h2>
+      <p className="wle-empty">
+        Email sign-in for editing on <strong>wishlist.neilandkristi.net</strong>.{' '}
+        {ed.loginReady
+          ? 'It’s switched on.'
+          : 'It isn’t switched on yet: finish the Cloudflare Access steps first. You can fill this in now.'}{' '}
+        Add the same emails to the Access policy in Cloudflare.
+      </p>
+      <label className="wle-field">
+        <span>Owners (edit every list, use this page)</span>
+        <input value={owners} onChange={(e) => setOwners(e.target.value)} placeholder="you@example.com" inputMode="email" autoCapitalize="off" />
+      </label>
+      {slugs.map((slug) => (
+        <label key={slug} className="wle-field">
+          <span>{ownerName(slug)}'s list</span>
+          <input
+            value={lists[slug] ?? ''}
+            onChange={(e) => setLists((m) => ({ ...m, [slug]: e.target.value }))}
+            placeholder="email (optional; owners can always edit)"
+            inputMode="email"
+            autoCapitalize="off"
+          />
+        </label>
+      ))}
+      <div className="wle-add-row">
+        <button type="button" className="wl-btn wle-add-btn" onClick={save}>
+          Save logins
+        </button>
+        {saved && <span className="wl-meta">{saved}</span>}
+      </div>
+    </section>
   )
 }

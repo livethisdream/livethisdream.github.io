@@ -65,7 +65,14 @@ jobs:
       - name: Deploy Worker
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.cf.outputs.account }}
-        run: npx --yes wrangler@4 deploy
+          ACCESS_TEAM_DOMAIN: ${{ vars.ACCESS_TEAM_DOMAIN }}
+          ACCESS_AUD: ${{ vars.ACCESS_AUD }}
+        run: |
+          args=()
+          # Email login (Cloudflare Access): values from repo variables, if set.
+          [ -n "$ACCESS_TEAM_DOMAIN" ] && args+=(--var "ACCESS_TEAM_DOMAIN:$ACCESS_TEAM_DOMAIN")
+          [ -n "$ACCESS_AUD" ] && args+=(--var "ACCESS_AUD:$ACCESS_AUD")
+          npx --yes wrangler@4 deploy "${args[@]}"
 
       - name: Smoke test
         id: url

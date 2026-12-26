@@ -4,6 +4,9 @@ workers_dev = true
 compatibility_date = "2026-11-01"
 
 # Look up missing photos on web lists and tidy old bought marks (src/index.js).
+# The self-hosted site calls the Worker same-origin at /api/* (email login).
+routes = [{ pattern = "wishlist.neilandkristi.net/api/*", zone_name = "neilandkristi.net" }]
+
 [triggers]
 crons = ["23 */3 * * *"]
 
@@ -13,6 +16,11 @@ WISHLIST_URL = "https://livethisdream.github.io/wishlist.json"
 # Web-managed lists that may be set up (one-time claim of the edit link at
 # https://livethisdream.github.io/wishlist/<name>/edit). Comma-separated.
 ALLOWED_LISTS = "kmr,avi,luka,ezra,judah"
+# Cloudflare Access (email login on wishlist.neilandkristi.net). Not secret, but
+# set from GitHub repo variables ACCESS_TEAM_DOMAIN / ACCESS_AUD at deploy time
+# (worker-deploy.yml) so they can change without a code change.
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
 
 # Filled in automatically by .github/workflows/worker-deploy.yml (KV
 # namespace titled "wishlist-marks"). For a manual deploy, run
