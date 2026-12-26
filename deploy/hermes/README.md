@@ -39,9 +39,7 @@ simplest self-contained option.
 
 ## Notes
 
-- Editing works the same as on github.io for now (master link / personal
-  links). Links made on one site work on the other; each browser remembers
-  them per site, so open your master link once on each.
+- Editing here uses an email login (below), not the master/personal links.
 - Updates from Obsidian or the editor show here as soon as the next GitHub
   build lands (bought marks and web-list edits are instant on both sites).
 
@@ -65,8 +63,10 @@ for a one-time email code. The Worker answers same-origin at `/api/*` here
 3. GitHub → repo Settings → Secrets and variables → Actions → **Variables**:
    `ACCESS_TEAM_DOMAIN` = the team domain, `ACCESS_AUD` = the AUD tag. Then
    Actions → **Deploy wishlist Worker** → Run workflow.
-4. On the manage page (`/wishlist/admin`), fill in **Logins**: owners (edit
-   every list and this page) and each person's list, then Save. The note
-   there says "switched on" once step 3 has deployed.
+4. Open https://wishlist.neilandkristi.net/wishlist/admin, sign in with your
+   email code, and tap **Make me the owner** (offered only while there is no
+   owner, so do this first). Then fill in **Logins**: other owners (edit
+   every list and use this page) and each person's list, and Save.
 
-Master and personal links keep working on both sites.
+No master or personal links are needed on this site; they remain in use on
+livethisdream.github.io.

@@ -10,7 +10,7 @@ import '../styles/wishlist.css'
  */
 
 type Row = { slug: string; setUp: boolean; title: string | null; count: number; updated: string | null; personalLink: boolean }
-type State = 'loading' | 'claim' | 'nokey' | 'badkey' | 'signin' | 'ready' | 'error'
+type State = 'loading' | 'claim' | 'nokey' | 'badkey' | 'signin' | 'firstowner' | 'notowner' | 'ready' | 'error'
 
 function readKey(): string | null {
   const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('key')
@@ -37,6 +37,7 @@ export default function AdminPage() {
     whoAmI().then((m) => {
       setMe(m)
       if (m?.owner && !linkInUrl) setKey(LOGIN)
+      else if (!linkInUrl) setKey(null) // this site signs in by email, not by a remembered link
       setMeChecked(true)
     })
   }, [])
@@ -50,6 +51,7 @@ export default function AdminPage() {
   const load = useCallback(async () => {
     if (!API) return setState('error')
     if (!meChecked) return
+    if (!key && loginHost()) return setState(me ? (me.needsOwner ? 'firstowner' : 'notowner') : 'signin')
     if (!key) {
       const r = await fetch(`${API}/admin`).catch(() => null)
       if (!r?.ok) return setState('error')
@@ -63,11 +65,18 @@ export default function AdminPage() {
     if (!r.ok) return setState('error')
     setRows(((await r.json()) as { lists: Row[] }).lists)
     setState('ready')
-  }, [key, meChecked])
+  }, [key, me, meChecked])
 
   useEffect(() => {
     load()
   }, [load])
+
+  async function claimOwner() {
+    const r = await apiFetch('/claim-owner', LOGIN, { method: 'POST' }).catch(() => null)
+    if (!r?.ok) return alert(r?.status === 409 ? 'Someone is already the owner. Ask them to add you.' : 'Could not set that up. Please try again.')
+    setMe((await r.json()) as Me)
+    setKey(LOGIN)
+  }
 
   async function claim() {
     if (!API) return
@@ -109,7 +118,7 @@ export default function AdminPage() {
 
   // The master link (if this browser has it), even while signed in by email.
   const master = key && key !== LOGIN ? key : readAdminKey()
-  const masterUrl = master ? `${window.location.origin}/wishlist/admin#key=${master}` : ''
+  const masterUrl = master && !loginHost() ? `${window.location.origin}/wishlist/admin#key=${master}` : ''
 
   if (state === 'loading') return <article className="article wl"><p className="wl-loading">Loading…</p></article>
   if (state !== 'ready')
@@ -123,20 +132,44 @@ export default function AdminPage() {
               Create my master link
             </button>
           </>
+        ) : state === 'firstowner' && me ? (
+          <>
+            <p>
+              You’re signed in as <strong>{me.email}</strong>. Nobody manages the wishlists here yet. The owner can edit
+              every list and choose who else can.
+            </p>
+            <button type="button" className="wl-btn wle-big" onClick={claimOwner}>
+              Make me the owner
+            </button>
+          </>
+        ) : state === 'notowner' && me ? (
+          <>
+            <p>
+              You’re signed in as {me.email}. {me.lists.length ? 'You can edit:' : 'Ask an owner to add you to a list.'}
+            </p>
+            <p className="wla-actions">
+              {me.lists.map((l) => (
+                <Link key={l} className="wle-mini" to={`/wishlist/${l}/edit`}>
+                  {ownerName(l)}'s list
+                </Link>
+              ))}
+            </p>
+            <p className="wl-meta">
+              <a href={signOutUrl()}>Sign out</a>
+            </p>
+          </>
         ) : (
           <>
             <p>
               {state === 'error'
                 ? 'Could not reach the wishlist server. Please try again.'
                 : state === 'signin'
-                  ? 'Your sign-in expired.'
-                  : me
-                    ? `You’re signed in as ${me.email}, which isn’t an owner. Open your master link instead.`
-                    : 'This page needs your master link. Open the link you bookmarked when you set it up.'}
+                  ? 'Sign in with your email to manage the wishlists.'
+                  : 'This page needs your master link. Open the link you bookmarked when you set it up.'}
             </p>
             {state === 'signin' && (
               <button type="button" className="wl-btn wle-big" onClick={() => window.location.reload()}>
-                Sign in again
+                Sign in
               </button>
             )}
           </>
@@ -186,8 +219,7 @@ export default function AdminPage() {
                     <>
                       {r.count} {r.count === 1 ? 'idea' : 'ideas'}
                       {fmt(r.updated) && <> · updated {fmt(r.updated)}</>}
-                      {' · '}
-                      {r.personalLink ? 'has a personal link' : 'you manage it'}
+                      {!loginHost() && (r.personalLink ? ' · has a personal link' : ' · you manage it')}
                     </>
                   ) : (
                     'Not set up yet'
@@ -209,9 +241,11 @@ export default function AdminPage() {
                     Set up
                   </button>
                 )}
-                <button type="button" className="wle-mini" disabled={busy === r.slug} onClick={() => act(r.slug, 'reset')}>
-                  {r.personalLink ? 'New personal link' : 'Make personal link'}
-                </button>
+                {!loginHost() && (
+                  <button type="button" className="wle-mini" disabled={busy === r.slug} onClick={() => act(r.slug, 'reset')}>
+                    {r.personalLink ? 'New personal link' : 'Make personal link'}
+                  </button>
+                )}
                 {r.setUp && (
                   <button type="button" className="wle-mini" onClick={() => toggleMarks(r.slug)}>
                     {openMarks === r.slug ? 'Hide bought' : 'Bought marks'}
@@ -456,6 +490,7 @@ function Logins({ adminKey }: { adminKey: string }) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ owners, lists }),
     })
+    if (r.status === 400) return setSaved('Keep at least one owner.')
     if (!r.ok) return setSaved('Couldn’t save. Try again.')
     const d = (await r.json()) as Ed
     setEd(d)

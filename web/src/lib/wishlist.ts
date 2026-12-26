@@ -50,7 +50,7 @@ export const loginHost = () => typeof location !== 'undefined' && LOGIN_HOSTS.in
 // Sentinel "key" meaning "use the email login" (never stored).
 export const LOGIN = '@login'
 
-export type Me = { email: string; owner: boolean; lists: string[] }
+export type Me = { email: string; owner: boolean; lists: string[]; needsOwner?: boolean }
 export async function whoAmI(): Promise<Me | null> {
   if (!loginHost()) return null
   try {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { API, LOGIN, apiFetch, ownerName, priorityTone, readAdminKey, signOutUrl, whoAmI, type Me } from '../lib/wishlist'
+import { API, LOGIN, apiFetch, loginHost, ownerName, priorityTone, readAdminKey, signOutUrl, whoAmI, type Me } from '../lib/wishlist'
 import '../styles/wishlist.css'
 
 /*
@@ -111,6 +111,7 @@ export default function ListEditor() {
       .then(async (r) => {
         if (r.status === 404) {
           const b = (await r.json().catch(() => ({}))) as { claimable?: boolean }
+          if (loginHost() && !key) return setState(me ? 'nokey' : 'signin')
           const owner = (key && key === readAdminKey()) || (key === LOGIN && me?.owner)
           return setState(b.claimable || owner ? 'claimable' : 'missing')
         }
@@ -121,7 +122,7 @@ export default function ListEditor() {
           return setState('badkey')
         }
         if (!r.ok) return setState('error')
-        if (!key) return setState('nokey')
+        if (!key) return setState(loginHost() && !me ? 'signin' : 'nokey')
         setList((await r.json()) as EList)
         setState('ready')
       })
@@ -142,7 +143,7 @@ export default function ListEditor() {
           })
           if (key === LOGIN && (r.status === 401 || r.type === 'opaqueredirect')) {
             setStatus('error')
-            alert('Your sign-in expired. Reload the page to sign in again; your last change will save after that.')
+            alert('Your sign-in expired, so your last change wasn’t saved. Copy it if you need it, then reload the page to sign in again.')
             return
           }
           setStatus(r.ok ? 'saved' : 'error')
@@ -193,6 +194,18 @@ export default function ListEditor() {
 
   async function claim() {
     if (!API) return
+    if (key === LOGIN && !me?.owner) {
+      // Signed in, and this list is theirs: just create it. No secret link.
+      const r = await apiFetch(`/lists/${encodeURIComponent(slug)}`, LOGIN, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: `${owner}'s Wishlist`, sections: ['High', 'Medium', 'Low'].map((name) => ({ name, items: [] })) }),
+      })
+      if (!r.ok) return alert('Could not set up the list.')
+      setList((await r.json()) as EList)
+      setState('ready')
+      return
+    }
     const admin = key === LOGIN && me?.owner ? LOGIN : readAdminKey()
     if (admin && key === admin) {
       // Owner setting the list up from the master link: no personal link needed.
@@ -238,7 +251,9 @@ export default function ListEditor() {
       <article className="article wl wle">
         <h1>Set up {owner}'s Wishlist</h1>
         <p>
-          {viaAdmin
+          {key === LOGIN
+            ? `You’re signed in as ${me?.email}, so you can edit this list.`
+            : viaAdmin
             ? 'You’re signed in with your master link, so you can edit this list from here or from Manage wishlists.'
             : 'This creates the list and gives you a private link for editing it. Only someone with that link can make changes.'}
         </p>
@@ -254,10 +269,10 @@ export default function ListEditor() {
         <h1>Edit {owner}'s Wishlist</h1>
         <p>
           {state === 'signin'
-            ? 'Your sign-in expired.'
+            ? 'Sign in with your email to edit this list.'
             : state === 'nokey' || state === 'badkey'
             ? me
-              ? `You’re signed in as ${me.email}, which can’t edit this list. Ask Neil to add you, or open your private edit link.`
+              ? `You’re signed in as ${me.email}, which can’t edit this list. Ask an owner to add you.`
               : 'This page needs your private edit link. Open the link you saved when the list was set up.'
             : state === 'missing'
               ? 'There’s no list here.'
@@ -266,7 +281,7 @@ export default function ListEditor() {
         <p>
           {state === 'signin' ? (
             <button type="button" className="wl-btn wle-big" onClick={() => window.location.reload()}>
-              Sign in again
+              Sign in
             </button>
           ) : (
             <Link to={`/wishlist/${slug}`}>View the list →</Link>

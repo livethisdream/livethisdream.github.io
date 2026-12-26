@@ -9,7 +9,8 @@
 // Owners edit every list and use the manage page; others edit their lists.
 // Emails live only in KV and in the Access policy, never in the repo.
 //
-//   /api/edit/me                 -> { email, owner, lists }
+//   /api/edit/me                 -> { email, owner, lists, needsOwner }
+//   /api/edit/claim-owner (POST) -> first signed-in person becomes the owner
 //   /api/edit/lists/<name>[...]  -> same as /lists/<name>[...], no key needed
 //   /api/edit/admin/...          -> same as /admin/..., owners only
 import { json } from './util.js'
@@ -91,7 +92,8 @@ export async function permissions(env, email) {
   const ed = await readEditors(env)
   const owner = ed.owners.includes(email)
   const lists = owner ? allowedSlugs(env) : allowedSlugs(env).filter((s) => (ed.lists[s] ?? []).includes(email))
-  return { email, owner, lists }
+  // needsOwner: nobody is an owner yet, so the first person to sign in may claim it.
+  return { email, owner, lists, needsOwner: ed.owners.length === 0 }
 }
 
 export async function handleEdit(req, env, cors, originOk, path, ctx) {
@@ -102,6 +104,16 @@ export async function handleEdit(req, env, cors, originOk, path, ctx) {
   const me = await permissions(env, email)
 
   if (path === '/me') return json(me, 200, noStore)
+
+  // First-time setup without a master link: only while there is no owner, and
+  // only for someone the Access policy already let in.
+  if (path === '/claim-owner' && req.method === 'POST') {
+    if (!originOk) return json({ error: 'forbidden' }, 403, noStore)
+    const ed = await readEditors(env)
+    if (ed.owners.length) return json({ error: 'already has an owner' }, 409, noStore)
+    await env.MARKS.put('editors', JSON.stringify({ ...ed, owners: [email] }))
+    return json({ email, owner: true, lists: allowedSlugs(env), needsOwner: false }, 200, noStore)
+  }
 
   if (path === '/admin' || path.startsWith('/admin/')) {
     if (!me.owner) return json({ error: 'owners only' }, 403, noStore)

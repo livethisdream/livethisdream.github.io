@@ -49,6 +49,9 @@ export async function handleAdmin(req, env, cors, originOk, path, { trusted = fa
       const body = await req.json().catch(() => null)
       if (!body) return json({ error: 'bad body' }, 400, cors)
       const ed = sanitizeEditors(env, body)
+      // Never drop to zero owners: that would let the next person claim it.
+      if (!ed.owners.length && (await readEditors(env)).owners.length)
+        return json({ error: 'keep at least one owner' }, 400, noStore)
       await env.MARKS.put('editors', JSON.stringify(ed))
       return json({ ...ed, loginReady: loginConfigured(env) }, 200, noStore)
     }
