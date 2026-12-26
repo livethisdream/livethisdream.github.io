@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { API, LOGIN, apiFetch, ownerName, priorityTone, readAdminKey, signOutUrl, whoAmI, type Me } from '../lib/wishlist'
+import { API, ownerName, priorityTone, readAdminKey } from '../lib/wishlist'
 import '../styles/wishlist.css'
 
 /*
@@ -74,7 +74,9 @@ type Preview = { title: string; image: string | null; description: string }
 async function fetchPreview(slug: string, key: string, url: string): Promise<Preview | null> {
   if (!API) return null
   try {
-    const r = await apiFetch(`/lists/${encodeURIComponent(slug)}/preview?url=${encodeURIComponent(url)}`, key)
+    const r = await fetch(`${API}/lists/${encodeURIComponent(slug)}/preview?url=${encodeURIComponent(url)}`, {
+      headers: { 'x-edit-key': key },
+    })
     return r.ok ? ((await r.json()) as Preview) : null
   } catch {
     return null
@@ -85,20 +87,8 @@ export default function ListEditor() {
   const { slug = '' } = useParams()
   const owner = ownerName(slug)
   const [key, setKey] = useState<string | null>(() => readKey(slug))
-  const [me, setMe] = useState<Me | null>(null)
-  const [meChecked, setMeChecked] = useState(false)
-
-  // On the self-hosted site, prefer the email login unless a link was opened.
-  useEffect(() => {
-    const linkInUrl = new URLSearchParams(window.location.hash.slice(1)).has('key')
-    whoAmI().then((m) => {
-      setMe(m)
-      if (m && !linkInUrl && m.lists.includes(slug.toLowerCase())) setKey(LOGIN)
-      setMeChecked(true)
-    })
-  }, [slug])
   const [list, setList] = useState<EList | null>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'claimable' | 'nokey' | 'badkey' | 'missing' | 'signin' | 'error'>('loading')
+  const [state, setState] = useState<'loading' | 'ready' | 'claimable' | 'nokey' | 'badkey' | 'missing' | 'error'>('loading')
   const [status, setStatus] = useState<Status>('idle')
   const [justClaimed, setJustClaimed] = useState(false)
   const [finding, setFinding] = useState<{ done: number; total: number; found: number } | null>(null)
@@ -106,15 +96,13 @@ export default function ListEditor() {
 
   useEffect(() => {
     if (!API) return setState('error')
-    if (!meChecked) return
-    apiFetch(`/lists/${encodeURIComponent(slug)}`, key)
+    const headers: Record<string, string> = key ? { 'x-edit-key': key } : {}
+    fetch(`${API}/lists/${encodeURIComponent(slug)}`, { headers })
       .then(async (r) => {
         if (r.status === 404) {
           const b = (await r.json().catch(() => ({}))) as { claimable?: boolean }
-          const owner = (key && key === readAdminKey()) || (key === LOGIN && me?.owner)
-          return setState(b.claimable || owner ? 'claimable' : 'missing')
+          return setState(b.claimable || (key && key === readAdminKey()) ? 'claimable' : 'missing')
         }
-        if (key === LOGIN && (r.status === 401 || r.type === 'opaqueredirect')) return setState('signin')
         if (r.status === 403) {
           const admin = readAdminKey()
           if (admin && key !== admin) return setKey(admin) // stale personal link: try the master link
@@ -126,7 +114,7 @@ export default function ListEditor() {
         setState('ready')
       })
       .catch(() => setState('error'))
-  }, [slug, key, meChecked, me])
+  }, [slug, key])
 
   const persist = useCallback(
     (next: EList) => {
@@ -135,16 +123,11 @@ export default function ListEditor() {
       setStatus('saving')
       saveTimer.current = setTimeout(async () => {
         try {
-          const r = await apiFetch(`/lists/${encodeURIComponent(slug)}`, key, {
+          const r = await fetch(`${API}/lists/${encodeURIComponent(slug)}`, {
             method: 'PUT',
-            headers: { 'content-type': 'application/json' },
+            headers: { 'content-type': 'application/json', 'x-edit-key': key },
             body: JSON.stringify(next),
           })
-          if (key === LOGIN && (r.status === 401 || r.type === 'opaqueredirect')) {
-            setStatus('error')
-            alert('Your sign-in expired. Reload the page to sign in again; your last change will save after that.')
-            return
-          }
           setStatus(r.ok ? 'saved' : 'error')
           if (r.ok) {
             // The Worker may have kept or found photos this editor didn't have.
@@ -193,12 +176,12 @@ export default function ListEditor() {
 
   async function claim() {
     if (!API) return
-    const admin = key === LOGIN && me?.owner ? LOGIN : readAdminKey()
+    const admin = readAdminKey()
     if (admin && key === admin) {
       // Owner setting the list up from the master link: no personal link needed.
-      const r = await apiFetch(`/admin/lists/${encodeURIComponent(slug)}/setup`, admin, {
+      const r = await fetch(`${API}/admin/lists/${encodeURIComponent(slug)}/setup`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-admin-key': admin },
         body: JSON.stringify({ name: owner }),
       })
       if (!r.ok) return alert('Could not set up the list.')
@@ -233,7 +216,7 @@ export default function ListEditor() {
 
   if (state === 'loading') return <article className="article wl"><p className="wl-loading">Loading…</p></article>
   if (state === 'claimable') {
-    const viaAdmin = (Boolean(key) && key === readAdminKey()) || (key === LOGIN && Boolean(me?.owner))
+    const viaAdmin = Boolean(key) && key === readAdminKey()
     return (
       <article className="article wl wle">
         <h1>Set up {owner}'s Wishlist</h1>
@@ -253,24 +236,14 @@ export default function ListEditor() {
       <article className="article wl wle">
         <h1>Edit {owner}'s Wishlist</h1>
         <p>
-          {state === 'signin'
-            ? 'Your sign-in expired.'
-            : state === 'nokey' || state === 'badkey'
-            ? me
-              ? `You’re signed in as ${me.email}, which can’t edit this list. Ask Neil to add you, or open your private edit link.`
-              : 'This page needs your private edit link. Open the link you saved when the list was set up.'
+          {state === 'nokey' || state === 'badkey'
+            ? 'This page needs your private edit link. Open the link you saved when the list was set up.'
             : state === 'missing'
               ? 'There’s no list here.'
               : 'Could not load the list. Please try again.'}
         </p>
         <p>
-          {state === 'signin' ? (
-            <button type="button" className="wl-btn wle-big" onClick={() => window.location.reload()}>
-              Sign in again
-            </button>
-          ) : (
-            <Link to={`/wishlist/${slug}`}>View the list →</Link>
-          )}
+          <Link to={`/wishlist/${slug}`}>View the list →</Link>
         </p>
       </article>
     )
@@ -312,12 +285,6 @@ export default function ListEditor() {
           <h1>Edit wishlist</h1>
           <p className="wl-meta">
             <SaveStatus status={status} />
-            {key === LOGIN && me && (
-              <>
-                {' · '}
-                {me.email} · <a href={signOutUrl()}>Sign out</a>
-              </>
-            )}
           </p>
         </div>
         <div className="wle-head-links">

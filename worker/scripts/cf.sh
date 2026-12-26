@@ -5,6 +5,8 @@
 #   cf.sh url <account> <worker> -> https://<worker>.<subdomain>.workers.dev
 #   cf.sh subdomain <account> [name] -> current workers.dev subdomain; registers
 #                                       <name> first if the account has none
+#   cf.sh unroute <zone> <pattern> <worker> -> delete that route if it points
+#                                              at <worker>; fine if it's gone
 set -euo pipefail
 API=https://api.cloudflare.com/client/v4
 
@@ -56,6 +58,16 @@ case "${1:-}" in
     fi
     echo "$sub"
     ;;
+  unroute)
+    zone=$2 pattern=$3 worker=$4
+    zid=$(cf "$API/zones?name=$zone" | jq -r '.result[0].id // empty')
+    [ -n "$zid" ] || { echo "Token can't see zone $zone" >&2; exit 1; }
+    id=$(cf "$API/zones/$zid/workers/routes" \
+      | jq -r --arg p "$pattern" --arg w "$worker" '.result[] | select(.pattern == $p and .script == $w) | .id' | head -n1)
+    if [ -z "$id" ]; then echo "No route $pattern to $worker"; exit 0; fi
+    cf -X DELETE "$API/zones/$zid/workers/routes/$id" >/dev/null
+    echo "Removed route $pattern"
+    ;;
   *)
-    echo "usage: cf.sh account | kv <account> <title> | url <account> <worker> | subdomain <account> [name]" >&2; exit 2 ;;
+    echo "usage: cf.sh unroute <zone> <pattern> <worker> | account | kv <account> <title> | url <account> <worker> | subdomain <account> [name]" >&2; exit 2 ;;
 esac

@@ -1,5 +1,10 @@
 # Handoff: wishlists
 
+> **Replaced (Dec 2026):** wishlist.neilandkristi.net is a separate app with its
+> own accounts and its own `/api`, kept in the private Gitea repo
+> `nrogers/wishlist`. The mirror described here isn't in use. Don't route this
+> repo's Worker onto that hostname or put Cloudflare Access in front of it.
+
 Context for whoever picks this up next (a person or a Claude Code session,
 e.g. one running on **hermes**). Last updated 2026-12-04.
 
@@ -12,7 +17,6 @@ e.g. one running on **hermes**). Last updated 2026-12-04.
 | Neil's list | `/wishlist/nr` | Built from `pages/wishlist.md`, the raw Obsidian note, by `web/scripts/build-wishlist.mjs`. Photos come from the shared lookup in `worker/src/preview.js`; pin one with `![](image-link)` on the item's line. |
 | Obsidian sync | `gitea/wishlist-sync.yml` | Gitea Action in the vault repo pushes `_Wishlist.md` to `pages/wishlist.md` (token: `GH_WISHLIST_TOKEN`). One-way. |
 | Web-managed lists | `/wishlist/<name>`, editor at `/wishlist/<name>/edit` (Photo link field, Find photo, Find missing photos) | Stored in the Worker's KV. Names allowed by `ALLOWED_LISTS` in `worker/wrangler.toml`: kmr, avi, luka, ezra, judah. |
-| Email login | `worker/src/access.js` | On wishlist.neilandkristi.net: Access JWT → editors map in KV (`editors`, set in **Logins** on the manage page). Vars `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` from repo variables. |
 | Manage page | `/wishlist/admin` | The owner's **master link** (`#key=…`) edits every list, sets lists up, and issues or replaces personal edit links. Lost? Delete KV key `adminkey` and create it again. |
 | Bought history | `/wishlist/admin` → Bought history | When a marked item is received or deleted (web lists: on save; Neil's: next cron after it's checked off), it's kept as `history:<list>:…`. |
 | Bought marks | Worker `/marks?list=<list>` | Per list (`mark:<list>:<id>`); older list-less `mark:<id>` keys still count until cleared on the manage page (**Bought marks**). Hidden by default. |
@@ -43,7 +47,7 @@ Then add the tunnel public hostname it prints (`wishlist.neilandkristi.net`
   options.
 - Prefer the existing Caddy? See `deploy/hermes/README.md`.
 
-### 2. Login for editing on the mirror (Cloudflare Access)  ← built; Cloudflare setup in deploy/hermes/README.md
+### 2. Login for editing on the mirror (Cloudflare Access)  ← not started
 Agreed design: **public viewing, login-protected editing**, only on
 wishlist.neilandkristi.net. github.io keeps the link-based editing.
 
