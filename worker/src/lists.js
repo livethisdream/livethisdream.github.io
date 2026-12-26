@@ -125,8 +125,7 @@ export async function allListItemIds(env) {
   return ids
 }
 
-// trusted: the caller already checked the signed-in user may edit this list (access.js).
-export async function handleLists(req, env, cors, originOk, path, ctx, { trusted = false } = {}) {
+export async function handleLists(req, env, cors, originOk, path, ctx) {
   const m = path.match(/^\/lists\/([^/]+)(\/claim|\/preview)?$/)
   if (!m) return json({ error: 'not found' }, 404, cors)
   const slug = decodeURIComponent(m[1]).toLowerCase()
@@ -141,7 +140,6 @@ export async function handleLists(req, env, cors, originOk, path, ctx, { trusted
       const claimable = allowedSlugs(env).includes(slug) && !(await env.MARKS.get(`listkey:${slug}`))
       return json({ error: 'not found', claimable }, 404, noStore)
     }
-    if (trusted) return json(doc, 200, noStore)
     if (key) {
       if (!(await keyOk(env, slug, key))) return json({ error: 'wrong edit link' }, 403, noStore)
       return json(doc, 200, noStore)
@@ -151,7 +149,7 @@ export async function handleLists(req, env, cors, originOk, path, ctx, { trusted
 
   if (!originOk) return json({ error: 'forbidden' }, 403, cors)
 
-  if (action === '/claim' && req.method === 'POST' && !trusted) {
+  if (action === '/claim' && req.method === 'POST') {
     if (!allowedSlugs(env).includes(slug)) return json({ error: 'not found' }, 404, cors)
     if (await rateLimited(env, 'claim', clientIp(req), 5)) return json({ error: 'slow down' }, 429, cors)
     // Already set up (by its owner, or by the master key from the manage page).
@@ -165,7 +163,7 @@ export async function handleLists(req, env, cors, originOk, path, ctx, { trusted
     return json({ key: k, list: doc }, 201, noStore)
   }
 
-  if (!trusted && !(await keyOk(env, slug, key))) return json({ error: 'wrong edit link' }, 403, cors)
+  if (!(await keyOk(env, slug, key))) return json({ error: 'wrong edit link' }, 403, cors)
 
   if (!action && req.method === 'PUT') {
     if (await rateLimited(env, 'save', `${slug}`, 600)) return json({ error: 'slow down' }, 429, cors)

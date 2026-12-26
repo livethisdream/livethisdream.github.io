@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Wishlist } from '../components/WishlistView'
-import { API, LISTS, loginHost, readAdminKey, type ListRef } from '../lib/wishlist'
+import { API, LISTS, readAdminKey, type ListRef } from '../lib/wishlist'
 import '../styles/wishlist.css'
 
 /* /wishlist: a card per person's list (see LISTS in lib/wishlist.ts). */
@@ -44,17 +44,10 @@ export default function WishlistIndex() {
       <header className="wl-hero">
         <h1>Our Wishlists</h1>
         <p className="wl-meta">Pick a person to see their ideas. Tap “I bought this” on anything you get so nobody doubles up.</p>
-        {loginHost() ? (
-          // A full page load, so Cloudflare can ask for the email code.
-          <a className="wl-toggle" href="/wishlist/admin">
-            Sign in to edit
-          </a>
-        ) : (
-          readAdminKey() && (
-            <Link className="wl-toggle" to="/wishlist/admin">
-              Manage wishlists
-            </Link>
-          )
+        {readAdminKey() && (
+          <Link className="wl-toggle" to="/wishlist/admin">
+            Manage wishlists
+          </Link>
         )}
       </header>
       <ul className="wli-grid">
