@@ -39,9 +39,7 @@ Everything under [web/](web/). Build with `npm run build`; serve locally with
 
 ## Wishlist
 
-`/wishlist` lists everyone's wishlists. Neil's, `/wishlist/nr`, is built from `pages/wishlist.md`, the raw Obsidian note, pushed
-here one way by a Gitea Action in the vault repo (template:
-`gitea/wishlist-sync.yml`). Checked items are treated as received and hidden.
-Others are managed in the browser at `/wishlist/<name>/edit` (see
-`worker/README.md`). Guests' "I bought this" marks live in the Cloudflare Worker under `worker/`.
-
+The wishlists moved to https://wishlist.neilandkristi.net on 2026-12-25. Old
+`/wishlist` links forward to the same page there (`web/src/pages/WishlistMoved.tsx`).
+The old pages, `pages/wishlist.md`, the Gitea sync and the Worker under `worker/`
+are no longer used; the Worker still holds the old data as a fallback.
